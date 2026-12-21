@@ -14,6 +14,10 @@ Keep the code in English and write only the text shown to the user in pt-BR:
 <button (click)="save()">Salvar</button>
 ```
 
+## Code comments
+
+Do not write comments in the code unless explicitly asked. This includes comments that explain what a line or a configuration does.
+
 ## Commits
 
 Follow [Conventional Commits](https://www.conventionalcommits.org/): `<type>(<scope>): <description>`, in English and in the imperative mood (`add`, not `added`).

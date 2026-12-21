@@ -1,0 +1,11 @@
+server:
+  servlet:
+    context-path: /api
+
+spring:
+  application:
+    name: linkup
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate

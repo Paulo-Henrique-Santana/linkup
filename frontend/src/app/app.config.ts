@@ -12,8 +12,6 @@ export const appConfig: ApplicationConfig = {
       theme: {
         preset: Aura,
         options: {
-          // Puts PrimeNG styles in their own CSS layer, after Tailwind's base layer,
-          // so Tailwind utility classes can override PrimeNG component styles.
           cssLayer: {
             name: 'primeng',
             order: 'theme, base, primeng',

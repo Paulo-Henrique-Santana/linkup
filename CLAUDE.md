@@ -67,9 +67,13 @@ Libraries:
 - **Flyway**: the only way to change the schema. Add migrations to `backend/src/main/resources/db/migration` (`V1__description.sql`, `V2__...`). Hibernate only validates the schema (`ddl-auto: validate`).
 - **Lombok**: boilerplate in classes. Prefer Java records for DTOs.
 - **MapStruct**: entity to DTO mapping. Mappers are Spring beans (`defaultComponentModel=spring`).
-- **springdoc-openapi**: API docs at `/swagger-ui.html` and `/v3/api-docs`.
-- **Spring Boot Actuator**: health check at `/actuator/health`.
+- **springdoc-openapi**: API docs at `/api/swagger-ui.html` and `/api/v3/api-docs`.
+- **Spring Boot Actuator**: health check at `/api/actuator/health`.
 - Tests: **JUnit 5**, **Mockito**, **AssertJ** and **Testcontainers** (PostgreSQL in Docker).
+
+All backend routes are under `/api` (`server.servlet.context-path`). Map controllers without the prefix: `@RequestMapping("/events")` is served at `/api/events`.
+
+The Angular dev server proxies `/api` to `http://localhost:8080` (`frontend/proxy.conf.json`), so the frontend calls the API with relative URLs (`/api/...`) and needs no CORS setup.
 
 Running locally (requires Docker running):
 

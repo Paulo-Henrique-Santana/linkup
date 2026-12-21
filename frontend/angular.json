@@ -60,7 +60,8 @@
               "buildTarget": "linkup:build:production"
             },
             "development": {
-              "buildTarget": "linkup:build:development"
+              "buildTarget": "linkup:build:development",
+              "proxyConfig": "proxy.conf.json"
             }
           },
           "defaultConfiguration": "development"

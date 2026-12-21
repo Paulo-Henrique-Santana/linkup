@@ -50,5 +50,5 @@ Rules:
 Configuration:
 
 - `frontend/src/styles.css`: imports Tailwind and `tailwindcss-primeui`.
-- `frontend/src/app/app.config.ts`: `providePrimeNG` with the Aura preset. PrimeNG styles go in the `primeng` CSS layer, so Tailwind utilities override them.
+- `frontend/src/app/app.config.ts`: `providePrimeNG` with the Aura preset and the pt-BR translation from `primelocale`, which covers PrimeNG's built-in texts (date picker months and days, buttons, filters). PrimeNG styles go in the `primeng` CSS layer, so Tailwind utilities override them.
 - `frontend/.postcssrc.json`: Tailwind PostCSS plugin.

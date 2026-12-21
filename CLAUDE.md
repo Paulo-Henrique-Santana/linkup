@@ -45,10 +45,11 @@ Rules:
 - Use a PrimeNG component when one exists, rather than building it from scratch. Adjust it with Tailwind classes.
 - Style with Tailwind utility classes in the templates. Use component CSS files only for what Tailwind cannot express.
 - For colors, use the theme utilities from `tailwindcss-primeui` (`bg-primary`, `text-color`, `text-muted-color`, `bg-surface-0`, etc.) instead of fixed colors, so the app follows the PrimeNG theme.
-- Do not add other UI or CSS libraries (Bootstrap, Angular Material, PrimeFlex, etc.).
+- For icons, use PrimeIcons (`<i class="pi pi-calendar"></i>`, or `icon="pi pi-check"` on PrimeNG components).
+- Do not add other UI, CSS or icon libraries (Bootstrap, Angular Material, PrimeFlex, Font Awesome, etc.).
 
 Configuration:
 
-- `frontend/src/styles.css`: imports Tailwind and `tailwindcss-primeui`.
+- `frontend/src/styles.css`: imports Tailwind, `tailwindcss-primeui` and PrimeIcons.
 - `frontend/src/app/app.config.ts`: `providePrimeNG` with the Aura preset and the pt-BR translation from `primelocale`, which covers PrimeNG's built-in texts (date picker months and days, buttons, filters). PrimeNG styles go in the `primeng` CSS layer, so Tailwind utilities override them.
 - `frontend/.postcssrc.json`: Tailwind PostCSS plugin.

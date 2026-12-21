@@ -28,3 +28,23 @@ GitHub Flow:
 ## Structure
 
 - `frontend/`: Angular app.
+
+## Frontend styling
+
+The frontend uses only these two libraries for layout and visuals:
+
+- **Tailwind CSS (v4)**: layout, spacing, typography and custom styling.
+- **PrimeNG** with the **Aura** theme: UI components (forms, date picker, dialog, toast, table, rating, etc.).
+
+Rules:
+
+- Use a PrimeNG component when one exists, rather than building it from scratch. Adjust it with Tailwind classes.
+- Style with Tailwind utility classes in the templates. Use component CSS files only for what Tailwind cannot express.
+- For colors, use the theme utilities from `tailwindcss-primeui` (`bg-primary`, `text-color`, `text-muted-color`, `bg-surface-0`, etc.) instead of fixed colors, so the app follows the PrimeNG theme.
+- Do not add other UI or CSS libraries (Bootstrap, Angular Material, PrimeFlex, etc.).
+
+Configuration:
+
+- `frontend/src/styles.css`: imports Tailwind and `tailwindcss-primeui`.
+- `frontend/src/app/app.config.ts`: `providePrimeNG` with the Aura preset. PrimeNG styles go in the `primeng` CSS layer, so Tailwind utilities override them.
+- `frontend/.postcssrc.json`: Tailwind PostCSS plugin.

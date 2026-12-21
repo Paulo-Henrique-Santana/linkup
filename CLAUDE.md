@@ -32,6 +32,7 @@ GitHub Flow:
 ## Structure
 
 - `frontend/`: Angular app.
+- `backend/`: Spring Boot API.
 
 ## Frontend styling
 
@@ -54,3 +55,23 @@ Configuration:
 - `frontend/src/app/app.config.ts`: `providePrimeNG` with the Aura preset and the pt-BR translation from `primelocale`, which covers PrimeNG's built-in texts (date picker months and days, buttons, filters). PrimeNG styles go in the `primeng` CSS layer, so Tailwind utilities override them.
 - `frontend/.postcssrc.json`: Tailwind PostCSS plugin.
 - `frontend/.prettierrc`: `prettier-plugin-tailwindcss` sorts Tailwind classes on format.
+
+## Backend
+
+Java 25 (LTS), Spring Boot 4.2 and Maven (use the wrapper: `./mvnw`). Base package: `com.linkup`.
+
+Libraries:
+
+- **Spring Web MVC** and **Bean Validation**: REST API and request validation.
+- **Spring Data JPA** (Hibernate) with **PostgreSQL**.
+- **Flyway**: the only way to change the schema. Add migrations to `backend/src/main/resources/db/migration` (`V1__description.sql`, `V2__...`). Hibernate only validates the schema (`ddl-auto: validate`).
+- **Lombok**: boilerplate in classes. Prefer Java records for DTOs.
+- **MapStruct**: entity to DTO mapping. Mappers are Spring beans (`defaultComponentModel=spring`).
+- **springdoc-openapi**: API docs at `/swagger-ui.html` and `/v3/api-docs`.
+- **Spring Boot Actuator**: health check at `/actuator/health`.
+- Tests: **JUnit 5**, **Mockito**, **AssertJ** and **Testcontainers** (PostgreSQL in Docker).
+
+Running locally (requires Docker running):
+
+- `./mvnw spring-boot:run` from `backend/`, or the "Spring Boot: backend" launch configuration in VS Code. Spring Boot starts the PostgreSQL container from `backend/compose.yaml` (host port `5433`) and connects to it automatically.
+- `./mvnw verify` runs the tests against a Testcontainers PostgreSQL.

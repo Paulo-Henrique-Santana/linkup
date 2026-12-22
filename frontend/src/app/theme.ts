@@ -17,4 +17,14 @@ export const LinkupPreset = definePreset(Aura, {
       950: '{violet.950}',
     },
   },
+  components: {
+    togglebutton: {
+      root: {
+        checkedColor: '{primary.contrast.color}',
+      },
+      content: {
+        checkedBackground: '{primary.color}',
+      },
+    },
+  },
 });

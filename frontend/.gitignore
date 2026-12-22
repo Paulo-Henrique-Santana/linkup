@@ -29,6 +29,7 @@ yarn-error.log
 testem.log
 /typings
 __screenshots__/
+/src/app/primeui-license.local.ts
 
 # System files
 .DS_Store

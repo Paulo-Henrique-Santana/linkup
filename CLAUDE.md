@@ -55,6 +55,7 @@ Configuration:
 - `frontend/src/app/theme.ts`: `LinkupPreset`, the Aura preset with a violet primary color (the surface stays zinc).
 - `frontend/src/index.html`: the app is dark only. The `app-dark` class on `<html>` matches the `darkModeSelector`, and `<body>` uses `bg-surface-950 text-color`.
 - `frontend/src/app/app.config.ts`: `providePrimeNG` with `LinkupPreset`, `darkModeSelector: '.app-dark'` and the pt-BR translation from `primelocale`, which covers PrimeNG's built-in texts (date picker months and days, buttons, filters). PrimeNG styles go in the `primeng` CSS layer, so Tailwind utilities override them.
+- `frontend/src/app/primeui-license.local.ts`: PrimeUI license key, required by PrimeNG 22 (without it the app shows an "Invalid PrimeUI License" notice). It is git-ignored because the repository is public: never commit the key. It exports `primeUiLicense`, like `primeui-license.ts`, which is the fallback without a key. The `@app/primeui-license` path in `frontend/tsconfig.json` picks the local file first.
 - `frontend/.postcssrc.json`: Tailwind PostCSS plugin.
 - `frontend/.prettierrc`: `prettier-plugin-tailwindcss` sorts Tailwind classes on format.
 

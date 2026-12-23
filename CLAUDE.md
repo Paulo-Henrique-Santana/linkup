@@ -114,6 +114,7 @@ Libraries:
 - **Flyway**: the only way to change the schema. Add migrations to `backend/src/main/resources/db/migration` (`V1__description.sql`, `V2__...`). Hibernate only validates the schema (`ddl-auto: validate`).
 - **Lombok**: boilerplate in classes. Prefer Java records for DTOs.
 - **MapStruct**: entity to DTO mapping. Mappers are Spring beans (`defaultComponentModel=spring`).
+- **RestClient** and **Caffeine**: calls to the external APIs and in-memory cache of the searches.
 - **springdoc-openapi**: API docs at `/api/swagger-ui.html` and `/api/v3/api-docs`.
 - **Spring Boot Actuator**: health check at `/api/actuator/health`.
 - Tests: **JUnit 5**, **Mockito**, **AssertJ** and **Testcontainers** (PostgreSQL in Docker).
@@ -121,6 +122,18 @@ Libraries:
 All backend routes are under `/api` (`server.servlet.context-path`). Map controllers without the prefix: `@RequestMapping("/events")` is served at `/api/events`.
 
 The Angular dev server proxies `/api` to `http://localhost:8080` (`frontend/proxy.conf.json`), so the frontend calls the API with relative URLs (`/api/...`) and needs no CORS setup.
+
+External APIs, used to search for what the group will watch or play:
+
+| Event type | API | Notes |
+|---|---|---|
+| `WATCH` | [TMDB](https://developer.themoviedb.org/docs/getting-started) | Movies, series and anime. Request `language=pt-BR`; there is no language fallback, so request `en-US` when the overview is empty. About 40 requests per second. Refresh stored data within 6 months (IDs can be kept). |
+| `PLAY` | [IGDB](https://api-docs.igdb.com/) | Games. Text is in English only. OAuth client credentials from Twitch. 4 requests per second and up to 8 open requests. |
+
+- Call them only from the backend. The frontend uses our own `/api` routes.
+- Never commit the credentials: the repository is public. Locally they go in `backend/.env` (git-ignored; copy it from `backend/.env.example`). Without them the search returns 503.
+- Both are free while the app is non-commercial. Any revenue requires a paid plan (TMDB) or a partnership (IGDB).
+- Both require visible attribution in the app: the TMDB logo and notice, and a credit to IGDB.com.
 
 Running locally (requires Docker running):
 

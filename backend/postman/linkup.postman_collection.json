@@ -13,6 +13,43 @@
   ],
   "item": [
     {
+      "name": "Catalog",
+      "item": [
+        {
+          "name": "Search to watch",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/catalog?type=WATCH&query=matrix",
+              "host": ["{{baseUrl}}"],
+              "path": ["catalog"],
+              "query": [
+                { "key": "type", "value": "WATCH" },
+                { "key": "query", "value": "matrix" }
+              ]
+            },
+            "description": "Searches movies, series and anime on TMDB. Requires TMDB_ACCESS_TOKEN in backend/.env."
+          }
+        },
+        {
+          "name": "Search to play",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/catalog?type=PLAY&query=zelda",
+              "host": ["{{baseUrl}}"],
+              "path": ["catalog"],
+              "query": [
+                { "key": "type", "value": "PLAY" },
+                { "key": "query", "value": "zelda" }
+              ]
+            },
+            "description": "Searches games on IGDB. Requires IGDB_CLIENT_ID and IGDB_CLIENT_SECRET in backend/.env."
+          }
+        }
+      ]
+    },
+    {
       "name": "Actuator",
       "item": [
         {

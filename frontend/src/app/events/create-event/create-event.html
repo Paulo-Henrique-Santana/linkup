@@ -21,4 +21,17 @@
       </p-selectbutton>
     </div>
   </p-card>
+
+  @if (type()) {
+    <p-card class="border border-surface">
+      @switch (type()) {
+        @case ('WATCH') {
+          <app-catalog-search type="WATCH" [(selected)]="catalogItem" />
+        }
+        @case ('PLAY') {
+          <app-catalog-search type="PLAY" [(selected)]="catalogItem" />
+        }
+      }
+    </p-card>
+  }
 </main>

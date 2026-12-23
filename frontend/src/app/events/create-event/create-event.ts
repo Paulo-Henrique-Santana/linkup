@@ -1,7 +1,9 @@
-import { Component, signal } from '@angular/core';
+import { Component, linkedSignal, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Card } from 'primeng/card';
 import { SelectButton } from 'primeng/selectbutton';
+import { CatalogItem } from '../catalog-item';
+import { CatalogSearch } from '../catalog-search/catalog-search';
 import { EventType } from '../event-type';
 
 interface EventTypeOption {
@@ -11,7 +13,7 @@ interface EventTypeOption {
 }
 
 @Component({
-  imports: [Card, FormsModule, SelectButton],
+  imports: [Card, CatalogSearch, FormsModule, SelectButton],
   selector: 'app-create-event',
   templateUrl: './create-event.html',
 })
@@ -22,4 +24,9 @@ export class CreateEvent {
   ];
 
   protected readonly type = signal<EventType | null>(null);
+
+  protected readonly catalogItem = linkedSignal<EventType | null, CatalogItem | null>({
+    source: this.type,
+    computation: () => null,
+  });
 }

@@ -34,6 +34,50 @@ GitHub Flow:
 - `frontend/`: Angular app.
 - `backend/`: Spring Boot API.
 
+## Frontend structure
+
+Organize `frontend/src/app` by feature, not by file type:
+
+```
+src/app/
+├── core/                # app-wide singletons: services, guards, interceptors (e.g. auth)
+├── shared/              # reusable components, pipes and directives, without business logic
+├── events/              # one folder per feature
+│   ├── create-event/    # one folder per screen or component
+│   └── event-type.ts    # types and services of the feature
+├── app.routes.ts
+└── app.config.ts
+```
+
+- Feature folders go directly in `app/`. Do not create a `features/` folder.
+- Create `core/` and `shared/` only when there is something to put in them.
+- Keep code in its feature folder. Move it to `shared/` only when a second feature needs it.
+
+## Backend structure
+
+Organize `backend/src/main/java/com/linkup` by feature, not by layer:
+
+```
+com/linkup/
+├── config/                       # app-wide configuration (e.g. security)
+├── shared/                       # code used by more than one feature, without business logic
+├── catalog/                      # one package per feature
+│   ├── CatalogController.java    # controller, service, repository, entities, DTOs and mapper together
+│   ├── CatalogService.java
+│   ├── CatalogSource.java        # interface implemented by each integration
+│   ├── igdb/                     # one subpackage per external integration
+│   └── tmdb/
+├── event/
+└── LinkupApplication.java
+```
+
+- Feature packages go directly in `com.linkup`. Do not create `controller/`, `service/` or `repository/` packages, neither at the root nor inside a feature.
+- Create a subpackage only for an external integration or when the feature package grows too large.
+- Create `config/` and `shared/` only when there is something to put in them.
+- Classes are package-private by default. Make them `public` only when another package needs them.
+- Controllers never return JPA entities, only DTOs.
+- Tests go in the same package as the class they test, under `backend/src/test/java`.
+
 ## Frontend styling
 
 The frontend uses only these two libraries for layout and visuals:

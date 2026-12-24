@@ -17,3 +17,5 @@ target/
 *.ipr
 
 .vscode/
+
+.env

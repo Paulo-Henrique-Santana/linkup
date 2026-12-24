@@ -34,6 +34,50 @@ GitHub Flow:
 - `frontend/`: Angular app.
 - `backend/`: Spring Boot API.
 
+## Frontend structure
+
+Organize `frontend/src/app` by feature, not by file type:
+
+```
+src/app/
+├── core/                # app-wide singletons: services, guards, interceptors (e.g. auth)
+├── shared/              # reusable components, pipes and directives, without business logic
+├── events/              # one folder per feature
+│   ├── create-event/    # one folder per screen or component
+│   └── event-type.ts    # types and services of the feature
+├── app.routes.ts
+└── app.config.ts
+```
+
+- Feature folders go directly in `app/`. Do not create a `features/` folder.
+- Create `core/` and `shared/` only when there is something to put in them.
+- Keep code in its feature folder. Move it to `shared/` only when a second feature needs it.
+
+## Backend structure
+
+Organize `backend/src/main/java/com/linkup` by feature, not by layer:
+
+```
+com/linkup/
+├── config/                       # app-wide configuration (e.g. security)
+├── shared/                       # code used by more than one feature, without business logic
+├── catalog/                      # one package per feature
+│   ├── CatalogController.java    # controller, service, repository, entities, DTOs and mapper together
+│   ├── CatalogService.java
+│   ├── CatalogSource.java        # interface implemented by each integration
+│   ├── igdb/                     # one subpackage per external integration
+│   └── tmdb/
+├── event/
+└── LinkupApplication.java
+```
+
+- Feature packages go directly in `com.linkup`. Do not create `controller/`, `service/` or `repository/` packages, neither at the root nor inside a feature.
+- Create a subpackage only for an external integration or when the feature package grows too large.
+- Create `config/` and `shared/` only when there is something to put in them.
+- Classes are package-private by default. Make them `public` only when another package needs them.
+- Controllers never return JPA entities, only DTOs.
+- Tests go in the same package as the class they test, under `backend/src/test/java`.
+
 ## Frontend styling
 
 The frontend uses only these two libraries for layout and visuals:
@@ -55,6 +99,7 @@ Configuration:
 - `frontend/src/app/theme.ts`: `LinkupPreset`, the Aura preset with a violet primary color (the surface stays zinc).
 - `frontend/src/index.html`: the app is dark only. The `app-dark` class on `<html>` matches the `darkModeSelector`, and `<body>` uses `bg-surface-950 text-color`.
 - `frontend/src/app/app.config.ts`: `providePrimeNG` with `LinkupPreset`, `darkModeSelector: '.app-dark'` and the pt-BR translation from `primelocale`, which covers PrimeNG's built-in texts (date picker months and days, buttons, filters). PrimeNG styles go in the `primeng` CSS layer, so Tailwind utilities override them.
+- `frontend/src/app/primeui-license.local.ts`: PrimeUI license key, required by PrimeNG 22 (without it the app shows an "Invalid PrimeUI License" notice). It is git-ignored because the repository is public: never commit the key. It exports `primeUiLicense`, like `primeui-license.ts`, which is the fallback without a key. The `@app/primeui-license` path in `frontend/tsconfig.json` picks the local file first.
 - `frontend/.postcssrc.json`: Tailwind PostCSS plugin.
 - `frontend/.prettierrc`: `prettier-plugin-tailwindcss` sorts Tailwind classes on format.
 
@@ -69,6 +114,7 @@ Libraries:
 - **Flyway**: the only way to change the schema. Add migrations to `backend/src/main/resources/db/migration` (`V1__description.sql`, `V2__...`). Hibernate only validates the schema (`ddl-auto: validate`).
 - **Lombok**: boilerplate in classes. Prefer Java records for DTOs.
 - **MapStruct**: entity to DTO mapping. Mappers are Spring beans (`defaultComponentModel=spring`).
+- **RestClient** and **Caffeine**: calls to the external APIs and in-memory cache of the searches.
 - **springdoc-openapi**: API docs at `/api/swagger-ui.html` and `/api/v3/api-docs`.
 - **Spring Boot Actuator**: health check at `/api/actuator/health`.
 - Tests: **JUnit 5**, **Mockito**, **AssertJ** and **Testcontainers** (PostgreSQL in Docker).
@@ -76,6 +122,26 @@ Libraries:
 All backend routes are under `/api` (`server.servlet.context-path`). Map controllers without the prefix: `@RequestMapping("/events")` is served at `/api/events`.
 
 The Angular dev server proxies `/api` to `http://localhost:8080` (`frontend/proxy.conf.json`), so the frontend calls the API with relative URLs (`/api/...`) and needs no CORS setup.
+
+External APIs, used to search for what the group will watch or play:
+
+| Event type | API | Notes |
+|---|---|---|
+| `WATCH` | [TMDB](https://developer.themoviedb.org/docs/getting-started) | Movies, series and anime. Request `language=pt-BR`; there is no language fallback, so request `en-US` when the overview is empty. The video filter needs the full code (`pt-BR`; `pt` returns only videos from Portugal), and some series genres have no translation. About 40 requests per second. Refresh stored data within 6 months (IDs can be kept). |
+| `PLAY` | [IGDB](https://api-docs.igdb.com/) | Games. Text is in English only. OAuth client credentials from Twitch. 4 requests per second and up to 8 open requests. `search` matches whole words and alternative names only, so a second request matches the start of the words in `slug` and `name`. |
+
+The overviews of games are translated to pt-BR with [Azure AI Translator](https://learn.microsoft.com/en-us/azure/ai-services/translator/text-translation/2026-06-06/translate-api), on the free F0 tier (2 million characters per month):
+
+- `/api/catalog/GAME/{id}/translated-overview` translates only the selected game. It reads the text from IGDB by ID and never accepts text from the client, so it cannot be used as an open translator.
+- Each text is translated once and saved in `catalog_translation`, identified by the hash of the original text. A changed overview is translated again.
+- When the translation fails (no key, used quota, timeout), nothing is saved and the frontend shows the original text in English.
+
+Rules for all external APIs:
+
+- Call them only from the backend. The frontend uses our own `/api` routes.
+- Never commit the credentials: the repository is public. Locally they go in `backend/.env` (git-ignored; copy it from `backend/.env.example`). Without them the catalog and translation routes return 503.
+- TMDB and IGDB are free while the app is non-commercial. Any revenue requires a paid plan (TMDB) or a partnership (IGDB).
+- TMDB and IGDB require visible attribution in the app: the TMDB logo and notice, and a credit to IGDB.com.
 
 Running locally (requires Docker running):
 

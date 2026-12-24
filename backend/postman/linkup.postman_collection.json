@@ -13,6 +13,79 @@
   ],
   "item": [
     {
+      "name": "Catalog",
+      "item": [
+        {
+          "name": "Search to watch",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/catalog?type=WATCH&query=matrix",
+              "host": ["{{baseUrl}}"],
+              "path": ["catalog"],
+              "query": [
+                { "key": "type", "value": "WATCH" },
+                { "key": "query", "value": "matrix" }
+              ]
+            },
+            "description": "Searches movies, series and anime on TMDB. Requires TMDB_ACCESS_TOKEN in backend/.env."
+          }
+        },
+        {
+          "name": "Search to play",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/catalog?type=PLAY&query=zelda",
+              "host": ["{{baseUrl}}"],
+              "path": ["catalog"],
+              "query": [
+                { "key": "type", "value": "PLAY" },
+                { "key": "query", "value": "zelda" }
+              ]
+            },
+            "description": "Searches games on IGDB. Requires IGDB_CLIENT_ID and IGDB_CLIENT_SECRET in backend/.env."
+          }
+        },
+        {
+          "name": "Movie details",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/catalog/MOVIE/603",
+              "host": ["{{baseUrl}}"],
+              "path": ["catalog", "MOVIE", "603"]
+            },
+            "description": "Rating, genres, runtime and trailer of a movie on TMDB. Requires TMDB_ACCESS_TOKEN in backend/.env."
+          }
+        },
+        {
+          "name": "Series details",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/catalog/SERIES/1396",
+              "host": ["{{baseUrl}}"],
+              "path": ["catalog", "SERIES", "1396"]
+            },
+            "description": "Rating, genres, seasons, episodes, status and trailer of a series on TMDB. Requires TMDB_ACCESS_TOKEN in backend/.env."
+          }
+        },
+        {
+          "name": "Translated game overview",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/catalog/GAME/126459/translated-overview",
+              "host": ["{{baseUrl}}"],
+              "path": ["catalog", "GAME", "126459", "translated-overview"]
+            },
+            "description": "Overview of a game from IGDB translated to pt-BR by Azure AI Translator. Requires IGDB_CLIENT_ID, IGDB_CLIENT_SECRET and AZURE_TRANSLATOR_KEY in backend/.env."
+          }
+        }
+      ]
+    },
+    {
       "name": "Actuator",
       "item": [
         {

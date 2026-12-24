@@ -1,0 +1,130 @@
+<div class="flex flex-col gap-4">
+  @if (selected(); as item) {
+    <h2 class="font-medium">{{ fieldTexts().label }}</h2>
+    <div class="flex items-start gap-4">
+      <div class="w-20 shrink-0">
+        <ng-container [ngTemplateOutlet]="poster" [ngTemplateOutletContext]="{ $implicit: item }" />
+      </div>
+      <div class="flex min-w-0 flex-1 flex-col gap-1">
+        <p class="font-medium wrap-break-word">{{ item.title }}</p>
+        <p class="text-sm text-muted-color">{{ describe(item) }}</p>
+        <app-item-details class="mb-1" [item]="item" />
+        <span role="status" class="sr-only">{{ translationStatus() }}</span>
+        @if (translation.isLoading()) {
+          <div aria-hidden="true" class="flex flex-col gap-2">
+            <p-skeleton height="1rem" />
+            <p-skeleton height="1rem" />
+            <p-skeleton width="60%" height="1rem" />
+          </div>
+        } @else if (item.overview) {
+          <p
+            #overview
+            id="catalog-overview"
+            class="text-sm wrap-break-word text-muted-color"
+            [class.line-clamp-3]="!overviewExpanded()"
+            [attr.lang]="translation.error() ? 'en' : null"
+          >
+            {{ translation.hasValue() ? translation.value().overview : item.overview }}
+          </p>
+          @if (overviewExpanded() || overviewTruncated()) {
+            <button
+              pButton
+              type="button"
+              class="self-start p-0"
+              variant="link"
+              size="small"
+              aria-controls="catalog-overview"
+              [attr.aria-expanded]="overviewExpanded()"
+              (click)="toggleOverview()"
+            >
+              {{ overviewExpanded() ? 'Ver menos' : 'Ver mais' }}
+            </button>
+          }
+          @if (translation.hasValue()) {
+            <p class="text-xs text-muted-color">Traduzido automaticamente</p>
+          }
+        }
+        <button
+          pButton
+          id="catalog-change"
+          type="button"
+          class="mt-2 self-start"
+          severity="secondary"
+          size="small"
+          (click)="change()"
+        >
+          Trocar
+        </button>
+      </div>
+    </div>
+  } @else {
+    <label for="catalog-search" class="font-medium">{{ fieldTexts().label }}</label>
+    <p-autocomplete
+      inputId="catalog-search"
+      [suggestions]="suggestions()"
+      [optionLabel]="optionLabel"
+      [minQueryLength]="minQueryLength"
+      [delay]="500"
+      [maxlength]="100"
+      [emptyMessage]="emptyMessage()"
+      [selectionMessage]="status()"
+      [emptySelectionMessage]="status()"
+      [placeholder]="fieldTexts().placeholder"
+      scrollHeight="20rem"
+      size="large"
+      fluid
+      [(ngModel)]="text"
+      (completeMethod)="search($event)"
+      (onSelect)="select($event)"
+    >
+      <ng-template #item let-item>
+        <div class="flex w-0 min-w-full items-center gap-3">
+          <div class="w-10 shrink-0">
+            <ng-container
+              [ngTemplateOutlet]="poster"
+              [ngTemplateOutletContext]="{ $implicit: item }"
+            />
+          </div>
+          <div class="min-w-0">
+            <p class="truncate">{{ item.title }}</p>
+            <p class="text-sm text-muted-color">{{ describe(item) }}</p>
+          </div>
+        </div>
+      </ng-template>
+    </p-autocomplete>
+  }
+
+  <footer aria-label="Créditos" class="flex items-center gap-2 text-xs text-muted-color">
+    @switch (type()) {
+      @case ('WATCH') {
+        <a href="https://www.themoviedb.org" target="_blank" rel="noopener" class="shrink-0">
+          <img src="tmdb-logo.svg" alt="TMDB" width="92" height="12" />
+        </a>
+        <span lang="en">
+          This product uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise
+          approved by TMDB.
+        </span>
+      }
+      @case ('PLAY') {
+        <span>
+          Dados dos jogos fornecidos por
+          <a href="https://www.igdb.com" target="_blank" rel="noopener" class="underline"
+            >IGDB.com</a
+          >
+        </span>
+      }
+    }
+  </footer>
+</div>
+
+<ng-template #poster let-item>
+  <div
+    class="flex aspect-2/3 items-center justify-center overflow-hidden rounded-sm bg-surface-800 text-muted-color"
+  >
+    @if (item.imageUrl) {
+      <img [src]="item.imageUrl" alt="" class="size-full object-cover" />
+    } @else {
+      <i class="pi pi-image" aria-hidden="true"></i>
+    }
+  </div>
+</ng-template>

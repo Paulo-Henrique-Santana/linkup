@@ -2,6 +2,7 @@ import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/
 import { provideRouter } from '@angular/router';
 import { providePrimeNG } from 'primeng/config';
 import { pt_BR } from 'primelocale/js/pt_BR.js';
+import { primeUiLicense } from '@app/primeui-license';
 import { routes } from './app.routes';
 import { LinkupPreset } from './theme';
 
@@ -21,6 +22,7 @@ export const appConfig: ApplicationConfig = {
         },
       },
       translation: pt_BR,
+      license: primeUiLicense,
     }),
   ],
 };

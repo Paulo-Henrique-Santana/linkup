@@ -1,0 +1,7 @@
+package com.linkup.catalog;
+
+public enum CatalogStore {
+
+	STEAM, EPIC_GAMES, GOG, XBOX, PLAYSTATION, NINTENDO, GOOGLE_PLAY, APP_STORE, ITCH_IO, META, GAME_JOLT, OFFICIAL_SITE
+
+}

@@ -21,6 +21,7 @@ yarn-error.log
 *.sublime-workspace
 
 # Miscellaneous
+/.agents/
 /.angular/cache
 .sass-cache/
 /connect.lock
@@ -29,6 +30,7 @@ yarn-error.log
 testem.log
 /typings
 __screenshots__/
+/src/app/primeui-license.local.ts
 
 # System files
 .DS_Store

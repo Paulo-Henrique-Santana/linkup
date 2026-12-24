@@ -5,7 +5,29 @@ server:
 spring:
   application:
     name: linkup
+  config:
+    import: optional:file:./.env[.properties]
+  http:
+    clients:
+      connect-timeout: 2s
+      read-timeout: 5s
   jpa:
     open-in-view: false
     hibernate:
       ddl-auto: validate
+  mvc:
+    problemdetails:
+      enabled: true
+
+logging:
+  level:
+    org.springframework.web.client: info
+
+linkup:
+  tmdb:
+    access-token: ${TMDB_ACCESS_TOKEN:}
+  igdb:
+    client-id: ${IGDB_CLIENT_ID:}
+    client-secret: ${IGDB_CLIENT_SECRET:}
+  azure-translator:
+    key: ${AZURE_TRANSLATOR_KEY:}

@@ -1,0 +1,127 @@
+package com.linkup.catalog;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+
+import com.linkup.TestcontainersConfiguration;
+import java.util.List;
+import java.util.Optional;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.web.client.RestClientException;
+
+@DataJpaTest
+@Import({ TestcontainersConfiguration.class, CatalogTranslationService.class })
+class CatalogTranslationServiceTests {
+
+	@Autowired
+	private CatalogTranslationService service;
+
+	@Autowired
+	private CatalogTranslationRepository repository;
+
+	@MockitoBean
+	private CatalogService catalogService;
+
+	@MockitoBean
+	private CatalogTranslator translator;
+
+	@BeforeEach
+	void setUp() {
+		given(translator.isConfigured()).willReturn(true);
+	}
+
+	@Test
+	void translatesTheSameOverviewOnlyOnce() {
+		given(catalogService.findDetails(CatalogItemKind.GAME, 1)).willReturn(gameWith("A co-op horror."));
+		given(translator.translate("A co-op horror.")).willReturn("Um terror cooperativo.");
+
+		assertThat(service.translateGameOverview(1)).contains(new CatalogTranslatedOverview("Um terror cooperativo."));
+		assertThat(service.translateGameOverview(1)).contains(new CatalogTranslatedOverview("Um terror cooperativo."));
+
+		verify(translator, times(1)).translate(any());
+	}
+
+	@Test
+	void usesTheSavedTranslationWithoutCredentials() {
+		given(catalogService.findDetails(CatalogItemKind.GAME, 1)).willReturn(gameWith("A co-op horror."));
+		given(translator.translate("A co-op horror.")).willReturn("Um terror cooperativo.");
+		service.translateGameOverview(1);
+		given(translator.isConfigured()).willReturn(false);
+
+		assertThat(service.translateGameOverview(1)).contains(new CatalogTranslatedOverview("Um terror cooperativo."));
+	}
+
+	@Test
+	void translatesAgainWhenTheOverviewChanges() {
+		given(catalogService.findDetails(CatalogItemKind.GAME, 1)).willReturn(gameWith("Old."), gameWith("New."));
+		given(translator.translate("Old.")).willReturn("Antiga.");
+		given(translator.translate("New.")).willReturn("Nova.");
+
+		assertThat(service.translateGameOverview(1)).contains(new CatalogTranslatedOverview("Antiga."));
+		assertThat(service.translateGameOverview(1)).contains(new CatalogTranslatedOverview("Nova."));
+	}
+
+	@Test
+	void savesNothingWhenTheTranslationFails() {
+		RestClientException failure = new RestClientException("quota exceeded");
+		given(catalogService.findDetails(CatalogItemKind.GAME, 1)).willReturn(gameWith("A co-op horror."));
+		given(translator.translate("A co-op horror.")).willThrow(failure).willReturn("Um terror cooperativo.");
+
+		assertThatExceptionOfType(CatalogUnavailableException.class).isThrownBy(() -> service.translateGameOverview(1))
+			.withCause(failure);
+		assertThat(service.translateGameOverview(1)).contains(new CatalogTranslatedOverview("Um terror cooperativo."));
+	}
+
+	@Test
+	void failsWithoutCallingTheTranslatorWhenCredentialsAreMissing() {
+		given(catalogService.findDetails(CatalogItemKind.GAME, 1)).willReturn(gameWith("A co-op horror."));
+		given(translator.isConfigured()).willReturn(false);
+
+		assertThatExceptionOfType(CatalogUnavailableException.class).isThrownBy(() -> service.translateGameOverview(1));
+		verify(translator, never()).translate(any());
+	}
+
+	@ParameterizedTest
+	@NullSource
+	@ValueSource(strings = { "", " " })
+	void doesNotTranslateAGameWithoutAnOverview(String overview) {
+		given(catalogService.findDetails(CatalogItemKind.GAME, 1)).willReturn(gameWith(overview));
+
+		assertThat(service.translateGameOverview(1)).isEmpty();
+		verify(translator, never()).translate(any());
+	}
+
+	@Test
+	void doesNotTranslateAnUnknownGame() {
+		given(catalogService.findDetails(CatalogItemKind.GAME, 1)).willReturn(Optional.empty());
+
+		assertThat(service.translateGameOverview(1)).isEmpty();
+	}
+
+	@Test
+	void keepsTheFirstOfTwoSimultaneousTranslations() {
+		repository.insertIfAbsent("hash", "Primeira.");
+		repository.insertIfAbsent("hash", "Segunda.");
+
+		assertThat(repository.findById("hash")).map(CatalogTranslation::getTranslatedText).contains("Primeira.");
+	}
+
+	private static Optional<CatalogDetails> gameWith(String overview) {
+		return Optional.of(new CatalogGameDetails(overview, null, 0, List.of(), List.of(), List.of(), null, List.of(),
+				null, List.of()));
+	}
+
+}

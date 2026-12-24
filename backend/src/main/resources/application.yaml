@@ -29,3 +29,5 @@ linkup:
   igdb:
     client-id: ${IGDB_CLIENT_ID:}
     client-secret: ${IGDB_CLIENT_SECRET:}
+  azure-translator:
+    key: ${AZURE_TRANSLATOR_KEY:}

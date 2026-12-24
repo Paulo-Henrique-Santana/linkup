@@ -52,10 +52,11 @@ final class IgdbDetailsMapper {
 
 	static CatalogGameDetails toDetails(IgdbGameDetails game) {
 		boolean rated = game.totalRating() != null && game.totalRatingCount() != null && game.totalRatingCount() > 0;
-		return new CatalogGameDetails(rated ? game.totalRating() / 10 : null, rated ? game.totalRatingCount() : 0,
-				translate(game.genres(), GENRES), translate(game.themes(), THEMES),
-				translate(game.gameModes(), GAME_MODES), maxOnlinePlayers(game.multiplayerModes()),
-				portugueseSupport(game.languageSupports()), trailerUrl(game.videos()), storeLinks(game.websites()));
+		return new CatalogGameDetails(game.summary(), rated ? game.totalRating() / 10 : null,
+				rated ? game.totalRatingCount() : 0, translate(game.genres(), GENRES),
+				translate(game.themes(), THEMES), translate(game.gameModes(), GAME_MODES),
+				maxOnlinePlayers(game.multiplayerModes()), portugueseSupport(game.languageSupports()),
+				trailerUrl(game.videos()), storeLinks(game.websites()));
 	}
 
 	private static List<String> translate(List<Label> labels, Map<Long, String> translations) {

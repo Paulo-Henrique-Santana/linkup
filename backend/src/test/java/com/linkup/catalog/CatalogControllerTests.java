@@ -27,6 +27,9 @@ class CatalogControllerTests {
 	@MockitoBean
 	private CatalogService catalogService;
 
+	@MockitoBean
+	private CatalogTranslationService translationService;
+
 	@Test
 	void returnsTheItemsFound() {
 		given(catalogService.search(EventType.WATCH, "matrix")).willReturn(List.of(
@@ -69,12 +72,13 @@ class CatalogControllerTests {
 	@Test
 	void returnsTheDetailsOfAGame() {
 		given(catalogService.findDetails(CatalogItemKind.GAME, 212089)).willReturn(Optional.of(new CatalogGameDetails(
-				7.6, 225, List.of("Aventura"), List.of("Terror"), List.of("Cooperativo"), 4,
+				"A co-op horror.", 7.6, 225, List.of("Aventura"), List.of("Terror"), List.of("Cooperativo"), 4,
 				List.of(CatalogLanguageSupport.SUBTITLES, CatalogLanguageSupport.INTERFACE), "https://video/trailer",
 				List.of(new CatalogStoreLink(CatalogStore.STEAM, "https://store/game")))));
 
 		assertThat(mvc.get().uri("/catalog/GAME/212089")).hasStatusOk().bodyJson().isStrictlyEqualTo("""
 				{
+					"overview": "A co-op horror.",
 					"rating": 7.6,
 					"ratingCount": 225,
 					"genres": ["Aventura"],
@@ -96,13 +100,47 @@ class CatalogControllerTests {
 			.hasContentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON);
 	}
 
+	@Test
+	void returnsTheTranslatedOverviewOfAGame() {
+		given(translationService.translateGameOverview(212089))
+			.willReturn(Optional.of(new CatalogTranslatedOverview("Um terror cooperativo.")));
+
+		assertThat(mvc.get().uri("/catalog/GAME/212089/translated-overview")).hasStatusOk()
+			.bodyJson()
+			.isStrictlyEqualTo("{\"overview\": \"Um terror cooperativo.\"}");
+	}
+
+	@Test
+	void reportsAGameWithoutAnOverviewToTranslate() {
+		given(translationService.translateGameOverview(1)).willReturn(Optional.empty());
+
+		assertThat(mvc.get().uri("/catalog/GAME/1/translated-overview")).hasStatus(HttpStatus.NOT_FOUND)
+			.hasContentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON);
+	}
+
+	@Test
+	void reportsAFailedTranslationAsUnavailable() {
+		given(translationService.translateGameOverview(1)).willThrow(new CatalogUnavailableException("secret detail"));
+
+		assertThat(mvc.get().uri("/catalog/GAME/1/translated-overview")).hasStatus(HttpStatus.SERVICE_UNAVAILABLE)
+			.bodyText()
+			.doesNotContain("secret detail");
+	}
+
+	@Test
+	void translatesOnlyGames() {
+		assertThat(mvc.get().uri("/catalog/MOVIE/603/translated-overview")).hasStatus(HttpStatus.NOT_FOUND);
+		verifyNoInteractions(translationService);
+	}
+
 	@ParameterizedTest
 	@ValueSource(strings = { "/catalog", "/catalog?type=WATCH", "/catalog?query=matrix", "/catalog?type=WATCH&query= ",
-			"/catalog?type=READ&query=matrix", "/catalog/BOOK/1", "/catalog/MOVIE/0", "/catalog/MOVIE/matrix" })
+			"/catalog?type=READ&query=matrix", "/catalog/BOOK/1", "/catalog/MOVIE/0", "/catalog/MOVIE/matrix",
+			"/catalog/GAME/0/translated-overview" })
 	void rejectsInvalidParameters(String uri) {
 		assertThat(mvc.get().uri(uri)).hasStatus(HttpStatus.BAD_REQUEST)
 			.hasContentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON);
-		verifyNoInteractions(catalogService);
+		verifyNoInteractions(catalogService, translationService);
 	}
 
 	@Test

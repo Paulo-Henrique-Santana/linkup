@@ -5,9 +5,9 @@ import tools.jackson.databind.PropertyNamingStrategies.SnakeCaseStrategy;
 import tools.jackson.databind.annotation.JsonNaming;
 
 @JsonNaming(SnakeCaseStrategy.class)
-record IgdbGameDetails(Double totalRating, Integer totalRatingCount, List<Label> genres, List<Label> themes,
-		List<Label> gameModes, List<MultiplayerMode> multiplayerModes, List<LanguageSupport> languageSupports,
-		List<Video> videos, List<Website> websites) {
+record IgdbGameDetails(String summary, Double totalRating, Integer totalRatingCount, List<Label> genres,
+		List<Label> themes, List<Label> gameModes, List<MultiplayerMode> multiplayerModes,
+		List<LanguageSupport> languageSupports, List<Video> videos, List<Website> websites) {
 
 	record Label(long id, String name) {
 	}

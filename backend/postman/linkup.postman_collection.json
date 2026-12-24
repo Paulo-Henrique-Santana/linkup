@@ -70,6 +70,18 @@
             },
             "description": "Rating, genres, seasons, episodes, status and trailer of a series on TMDB. Requires TMDB_ACCESS_TOKEN in backend/.env."
           }
+        },
+        {
+          "name": "Translated game overview",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/catalog/GAME/126459/translated-overview",
+              "host": ["{{baseUrl}}"],
+              "path": ["catalog", "GAME", "126459", "translated-overview"]
+            },
+            "description": "Overview of a game from IGDB translated to pt-BR by Azure AI Translator. Requires IGDB_CLIENT_ID, IGDB_CLIENT_SECRET and AZURE_TRANSLATOR_KEY in backend/.env."
+          }
         }
       ]
     },

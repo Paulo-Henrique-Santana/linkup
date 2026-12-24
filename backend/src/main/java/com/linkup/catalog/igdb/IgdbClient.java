@@ -52,7 +52,7 @@ class IgdbClient implements CatalogSource {
 			""";
 
 	private static final String DETAILS_QUERY = """
-			fields total_rating,total_rating_count,genres.name,themes.name,game_modes.name,
+			fields summary,total_rating,total_rating_count,genres.name,themes.name,game_modes.name,
 				multiplayer_modes.onlinemax,multiplayer_modes.onlinecoopmax,
 				language_supports.language.locale,language_supports.language_support_type,
 				videos.name,videos.video_id,websites.type,websites.url;

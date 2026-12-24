@@ -21,6 +21,8 @@ class CatalogController {
 
 	private final CatalogService catalogService;
 
+	private final CatalogTranslationService translationService;
+
 	@GetMapping
 	List<CatalogItem> search(@RequestParam EventType type, @RequestParam @NotBlank @Size(max = 100) String query) {
 		return catalogService.search(type, query);
@@ -29,6 +31,12 @@ class CatalogController {
 	@GetMapping("/{kind}/{externalId}")
 	CatalogDetails findDetails(@PathVariable CatalogItemKind kind, @PathVariable @Positive long externalId) {
 		return catalogService.findDetails(kind, externalId)
+			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+	}
+
+	@GetMapping("/GAME/{externalId}/translated-overview")
+	CatalogTranslatedOverview translateGameOverview(@PathVariable @Positive long externalId) {
+		return translationService.translateGameOverview(externalId)
 			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
 	}
 

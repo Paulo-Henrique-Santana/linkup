@@ -1,0 +1,36 @@
+<main class="mx-auto flex min-h-dvh w-full max-w-sm flex-col justify-center gap-8 px-4 py-10">
+  <div class="flex flex-col items-center gap-6 text-center">
+    <div aria-hidden="true" class="flex -space-x-2">
+      <span
+        class="flex size-16 items-center justify-center rounded-full bg-surface-800 text-primary"
+      >
+        <i class="pi pi-video text-2xl"></i>
+      </span>
+      <span
+        class="flex size-16 items-center justify-center rounded-full bg-primary text-primary-contrast ring-4 ring-surface-950"
+      >
+        <i class="pi pi-trophy text-2xl"></i>
+      </span>
+    </div>
+    <div class="flex flex-col gap-2">
+      <h1 class="text-3xl font-semibold">Entrar no Linkup</h1>
+      <p class="text-balance text-muted-color">Combine com seus amigos o que assistir ou jogar.</p>
+    </div>
+  </div>
+
+  @if (failed) {
+    <p-message class="text-balance" severity="error" icon="pi pi-exclamation-circle">
+      Não foi possível entrar com o Discord. Tente de novo.
+    </p-message>
+  }
+
+  <div class="flex flex-col gap-3">
+    <a pButton size="large" fluid [href]="discordLoginUrl">
+      <i class="pi pi-discord" aria-hidden="true"></i>
+      Entrar com Discord
+    </a>
+    <p class="text-center text-sm text-balance text-muted-color">
+      No primeiro acesso, sua conta é criada automaticamente.
+    </p>
+  </div>
+</main>

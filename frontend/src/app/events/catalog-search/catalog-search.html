@@ -9,14 +9,22 @@
         <p class="font-medium wrap-break-word">{{ item.title }}</p>
         <p class="text-sm text-muted-color">{{ describe(item) }}</p>
         <app-item-details class="mb-1" [item]="item" />
-        @if (item.overview) {
+        <span role="status" class="sr-only">{{ translationStatus() }}</span>
+        @if (translation.isLoading()) {
+          <div aria-hidden="true" class="flex flex-col gap-2">
+            <p-skeleton height="1rem" />
+            <p-skeleton height="1rem" />
+            <p-skeleton width="60%" height="1rem" />
+          </div>
+        } @else if (item.overview) {
           <p
             #overview
             id="catalog-overview"
             class="text-sm wrap-break-word text-muted-color"
             [class.line-clamp-3]="!overviewExpanded()"
+            [attr.lang]="translation.error() ? 'en' : null"
           >
-            {{ item.overview }}
+            {{ translation.hasValue() ? translation.value().overview : item.overview }}
           </p>
           @if (overviewExpanded() || overviewTruncated()) {
             <button
@@ -31,6 +39,9 @@
             >
               {{ overviewExpanded() ? 'Ver menos' : 'Ver mais' }}
             </button>
+          }
+          @if (translation.hasValue()) {
+            <p class="text-xs text-muted-color">Traduzido automaticamente</p>
           }
         }
         <button

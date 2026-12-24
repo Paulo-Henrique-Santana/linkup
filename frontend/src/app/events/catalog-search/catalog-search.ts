@@ -22,6 +22,7 @@ import {
   AutoCompleteSelectEvent,
 } from 'primeng/autocomplete';
 import { ButtonDirective } from 'primeng/button';
+import { Skeleton } from 'primeng/skeleton';
 import { CatalogItem, CatalogItemKind } from '../catalog-item';
 import { EventType } from '../event-type';
 import { ItemDetails } from '../item-details/item-details';
@@ -38,7 +39,7 @@ const KIND_LABELS: Record<CatalogItemKind, string> = {
 };
 
 @Component({
-  imports: [AutoComplete, ButtonDirective, FormsModule, ItemDetails, NgTemplateOutlet],
+  imports: [AutoComplete, ButtonDirective, FormsModule, ItemDetails, NgTemplateOutlet, Skeleton],
   selector: 'app-catalog-search',
   templateUrl: './catalog-search.html',
 })
@@ -62,6 +63,23 @@ export class CatalogSearch {
   protected readonly overviewTruncated = linkedSignal({
     source: this.selected,
     computation: () => false,
+  });
+
+  protected readonly translation = httpResource<{ overview: string }>(() => {
+    const item = this.selected();
+    return item?.kind === 'GAME' && item.overview
+      ? `/api/catalog/GAME/${item.externalId}/translated-overview`
+      : undefined;
+  });
+
+  protected readonly translationStatus = computed(() => {
+    if (this.translation.isLoading()) {
+      return 'Traduzindo a descrição...';
+    }
+    if (this.translation.error()) {
+      return 'Descrição disponível só em inglês';
+    }
+    return this.translation.hasValue() ? 'Descrição traduzida' : '';
   });
 
   private readonly query = signal('');

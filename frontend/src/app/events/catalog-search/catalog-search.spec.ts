@@ -34,6 +34,15 @@ const zelda: CatalogItem = {
   imageUrl: null,
 };
 
+const valorant: CatalogItem = {
+  kind: 'GAME',
+  externalId: 126459,
+  title: 'Valorant',
+  releaseYear: 2020,
+  overview: 'A tactical shooter.',
+  imageUrl: null,
+};
+
 const zeldaDetails: CatalogGameDetails = {
   rating: 9.7,
   ratingCount: 3500,
@@ -76,6 +85,10 @@ describe('CatalogSearch', () => {
   const overview = () => element().querySelector<HTMLElement>('#catalog-overview')!;
 
   const status = () => element().querySelector('[role=status]')?.textContent?.trim();
+  const statuses = () =>
+    Array.from(element().querySelectorAll('[role=status]')).map((region) =>
+      region.textContent?.trim(),
+    );
 
   const press = async (key: string) => {
     field()!.dispatchEvent(new KeyboardEvent('keydown', { key, code: key, bubbles: true }));
@@ -112,6 +125,17 @@ describe('CatalogSearch', () => {
     options()[0].click();
     await settle();
     await respondDetails();
+  };
+
+  const selectValorant = async () => {
+    await createSearch('PLAY');
+    await typeQuery('valorant');
+    await respond('/api/catalog?type=PLAY&query=valorant', [valorant]);
+    options()[0].click();
+    await settle();
+    http.expectOne('/api/catalog/GAME/126459').flush(zeldaDetails);
+    await settle();
+    return http.expectOne('/api/catalog/GAME/126459/translated-overview');
   };
 
   beforeEach(async () => {
@@ -301,6 +325,35 @@ describe('CatalogSearch', () => {
     await settle();
     expect(element().textContent).toContain('Jogo · 2017');
     expect(element().textContent).toContain('Um jogador');
+  });
+
+  it('should show the translated overview of a game', async () => {
+    overviewHeight = 140;
+    const translation = await selectValorant();
+    expect(overview()).toBeNull();
+    expect(element().querySelectorAll('p-skeleton')).toHaveLength(3);
+    expect(element().textContent).not.toContain('A tactical shooter.');
+    expect(statuses()).toEqual(['Detalhes carregados', 'Traduzindo a descrição...']);
+
+    translation.flush({ overview: 'Um jogo de tiro tático.' });
+    await settle();
+    expect(element().querySelector('p-skeleton')).toBeNull();
+    expect(overview().textContent?.trim()).toBe('Um jogo de tiro tático.');
+    expect(overview().getAttribute('lang')).toBeNull();
+    expect(button('Ver mais')).toBeDefined();
+    expect(element().textContent).toContain('Traduzido automaticamente');
+    expect(statuses()).toEqual(['Detalhes carregados', 'Descrição traduzida']);
+  });
+
+  it('should show the original overview when the translation fails', async () => {
+    const translation = await selectValorant();
+    translation.flush(null, { status: 503, statusText: 'Service Unavailable' });
+    await settle();
+
+    expect(overview().textContent?.trim()).toBe('A tactical shooter.');
+    expect(overview().getAttribute('lang')).toBe('en');
+    expect(element().textContent).not.toContain('Traduzido automaticamente');
+    expect(statuses()).toEqual(['Detalhes carregados', 'Descrição disponível só em inglês']);
   });
 
   it('should credit the source of each type', async () => {

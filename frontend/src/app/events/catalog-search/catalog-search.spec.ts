@@ -25,6 +25,8 @@ const unknownSeries: CatalogItem = {
 describe('CatalogSearch', () => {
   let fixture: ComponentFixture<CatalogSearch>;
   let http: HttpTestingController;
+  let overviewHeight: number;
+  let notifyResize: () => void;
 
   const element = () => fixture.nativeElement as HTMLElement;
   const field = () => element().querySelector<HTMLInputElement>('input[role=combobox]');
@@ -33,6 +35,12 @@ describe('CatalogSearch', () => {
   const emptyMessage = () =>
     element().querySelector('.p-autocomplete-empty-message')?.textContent?.trim();
   const settle = () => vi.advanceTimersByTimeAsync(600);
+
+  const button = (label: string) =>
+    Array.from(element().querySelectorAll('button')).find(
+      (candidate) => candidate.textContent?.trim() === label,
+    );
+  const overview = () => element().querySelector<HTMLElement>('#catalog-overview')!;
 
   const status = () => element().querySelector('[role=status]')?.textContent?.trim();
 
@@ -69,6 +77,20 @@ describe('CatalogSearch', () => {
 
   beforeEach(async () => {
     vi.useFakeTimers();
+    overviewHeight = 60;
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: () => void) {
+          notifyResize = callback;
+        }
+        observe = () => notifyResize();
+        unobserve = () => undefined;
+        disconnect = () => (notifyResize = () => undefined);
+      },
+    );
+    vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(60);
+    vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockImplementation(() => overviewHeight);
     Element.prototype.scrollIntoView ??= () => undefined;
     TestBed.configureTestingModule({
       imports: [CatalogSearch],
@@ -80,6 +102,8 @@ describe('CatalogSearch', () => {
 
   afterEach(() => {
     http.verify();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
     vi.useRealTimers();
   });
 
@@ -170,13 +194,60 @@ describe('CatalogSearch', () => {
 
   it('should clear the selection and the field when changing the item', async () => {
     await selectMatrix();
-    element().querySelector('button')!.click();
+    button('Trocar')!.click();
     await settle();
 
     expect(fixture.componentInstance.selected()).toBeNull();
     expect(field()!.value).toBe('');
     expect(options()).toHaveLength(0);
     expect(document.activeElement).toBe(field());
+  });
+
+  it('should expand and collapse a truncated overview', async () => {
+    overviewHeight = 140;
+    await selectMatrix();
+    expect(document.activeElement).toBe(button('Trocar'));
+    expect(overview().classList).toContain('line-clamp-3');
+    expect(button('Ver mais')!.getAttribute('aria-expanded')).toBe('false');
+
+    button('Ver mais')!.click();
+    await settle();
+    expect(overview().classList).not.toContain('line-clamp-3');
+    expect(button('Ver mais')).toBeUndefined();
+    expect(button('Ver menos')!.getAttribute('aria-expanded')).toBe('true');
+
+    button('Ver menos')!.click();
+    await settle();
+    expect(overview().classList).toContain('line-clamp-3');
+    expect(button('Ver mais')).toBeDefined();
+  });
+
+  it('should offer to expand the overview only while it does not fit', async () => {
+    await selectMatrix();
+    expect(button('Ver mais')).toBeUndefined();
+
+    overviewHeight = 140;
+    notifyResize();
+    await settle();
+    expect(button('Ver mais')).toBeDefined();
+
+    overviewHeight = 60;
+    notifyResize();
+    await settle();
+    expect(button('Ver mais')).toBeUndefined();
+  });
+
+  it('should show the overview collapsed after selecting an item again', async () => {
+    overviewHeight = 140;
+    await selectMatrix();
+    button('Ver mais')!.click();
+    await settle();
+    button('Trocar')!.click();
+    await settle();
+
+    await selectMatrix();
+    expect(overview().classList).toContain('line-clamp-3');
+    expect(button('Ver mais')).toBeDefined();
   });
 
   it('should search games when the type is play', async () => {

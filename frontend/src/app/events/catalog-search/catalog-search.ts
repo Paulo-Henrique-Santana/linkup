@@ -9,6 +9,7 @@ import {
   inject,
   Injector,
   input,
+  linkedSignal,
   model,
   Renderer2,
   signal,
@@ -44,6 +45,7 @@ export class CatalogSearch {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly injector = inject(Injector);
   private readonly autocomplete = viewChild(AutoComplete);
+  private readonly overview = viewChild<ElementRef<HTMLElement>>('overview');
 
   readonly type = input.required<EventType>();
   readonly selected = model<CatalogItem | null>(null);
@@ -51,6 +53,15 @@ export class CatalogSearch {
   protected readonly minQueryLength = 2;
   protected readonly text = signal<string | CatalogItem>('');
   protected readonly fieldTexts = computed(() => FIELD_TEXTS[this.type()]);
+
+  protected readonly overviewExpanded = linkedSignal({
+    source: this.selected,
+    computation: () => false,
+  });
+  protected readonly overviewTruncated = linkedSignal({
+    source: this.selected,
+    computation: () => false,
+  });
 
   private readonly query = signal('');
 
@@ -91,6 +102,18 @@ export class CatalogSearch {
       this.suggestions();
       this.autocomplete()?.overlayViewChild()?.alignOverlay();
     });
+    afterRenderEffect((onCleanup) => {
+      this.selected();
+      const overview = this.overview()?.nativeElement;
+      if (!overview || this.overviewExpanded()) {
+        return;
+      }
+      const observer = new ResizeObserver(() =>
+        this.overviewTruncated.set(overview.scrollHeight > overview.clientHeight),
+      );
+      observer.observe(overview);
+      onCleanup(() => observer.disconnect());
+    });
   }
 
   protected search(event: AutoCompleteCompleteEvent): void {
@@ -104,7 +127,7 @@ export class CatalogSearch {
 
   protected select(event: AutoCompleteSelectEvent): void {
     this.selected.set(event.value);
-    this.focusAfterRender('button');
+    this.focusAfterRender('#catalog-change');
   }
 
   protected change(): void {
@@ -112,6 +135,10 @@ export class CatalogSearch {
     this.text.set('');
     this.query.set('');
     this.focusAfterRender('input');
+  }
+
+  protected toggleOverview(): void {
+    this.overviewExpanded.update((expanded) => !expanded);
   }
 
   protected describe(item: CatalogItem): string {

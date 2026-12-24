@@ -9,10 +9,32 @@
         <p class="font-medium wrap-break-word">{{ item.title }}</p>
         <p class="text-sm text-muted-color">{{ describe(item) }}</p>
         @if (item.overview) {
-          <p class="line-clamp-3 text-sm text-muted-color">{{ item.overview }}</p>
+          <p
+            #overview
+            id="catalog-overview"
+            class="text-sm wrap-break-word text-muted-color"
+            [class.line-clamp-3]="!overviewExpanded()"
+          >
+            {{ item.overview }}
+          </p>
+          @if (overviewExpanded() || overviewTruncated()) {
+            <button
+              pButton
+              type="button"
+              class="self-start p-0"
+              variant="link"
+              size="small"
+              aria-controls="catalog-overview"
+              [attr.aria-expanded]="overviewExpanded()"
+              (click)="toggleOverview()"
+            >
+              {{ overviewExpanded() ? 'Ver menos' : 'Ver mais' }}
+            </button>
+          }
         }
         <button
           pButton
+          id="catalog-change"
           type="button"
           class="mt-2 self-start"
           severity="secondary"

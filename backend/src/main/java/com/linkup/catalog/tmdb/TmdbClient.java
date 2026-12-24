@@ -5,6 +5,7 @@ import com.linkup.catalog.CatalogItem;
 import com.linkup.catalog.CatalogItemKind;
 import com.linkup.catalog.CatalogSeriesStatus;
 import com.linkup.catalog.CatalogSource;
+import com.linkup.catalog.CatalogWatchDetails;
 import com.linkup.catalog.tmdb.TmdbDetailsResponse.Genre;
 import com.linkup.catalog.tmdb.TmdbDetailsResponse.Video;
 import com.linkup.catalog.tmdb.TmdbDetailsResponse.Videos;
@@ -123,7 +124,7 @@ class TmdbClient implements CatalogSource {
 
 	private static CatalogDetails toDetails(CatalogItemKind kind, TmdbDetailsResponse response) {
 		Integer ratingCount = positiveOrNull(response.voteCount());
-		return new CatalogDetails(ratingCount == null ? null : response.voteAverage(),
+		return new CatalogWatchDetails(ratingCount == null ? null : response.voteAverage(),
 				ratingCount == null ? 0 : ratingCount, genres(response.genres()), positiveOrNull(response.runtime()),
 				positiveOrNull(response.numberOfSeasons()), positiveOrNull(response.numberOfEpisodes()),
 				kind == CatalogItemKind.SERIES ? seriesStatus(response.status()) : null, trailerUrl(response.videos()));

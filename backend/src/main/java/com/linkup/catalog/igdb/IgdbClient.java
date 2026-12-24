@@ -1,5 +1,6 @@
 package com.linkup.catalog.igdb;
 
+import com.linkup.catalog.CatalogDetails;
 import com.linkup.catalog.CatalogItem;
 import com.linkup.catalog.CatalogItemKind;
 import com.linkup.catalog.CatalogSource;
@@ -13,6 +14,7 @@ import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Stream;
@@ -48,6 +50,20 @@ class IgdbClient implements CatalogSource {
 			sort total_rating_count desc;
 			limit 20;
 			""";
+
+	private static final String DETAILS_QUERY = """
+			fields total_rating,total_rating_count,genres.name,themes.name,game_modes.name,
+				multiplayer_modes.onlinemax,multiplayer_modes.onlinecoopmax,
+				language_supports.language.locale,language_supports.language_support_type,
+				videos.name,videos.video_id,websites.type,websites.url;
+			where id = %d;
+			""";
+
+	private static final ParameterizedTypeReference<List<IgdbGame>> GAMES = new ParameterizedTypeReference<>() {
+	};
+
+	private static final ParameterizedTypeReference<List<IgdbGameDetails>> GAMES_DETAILS = new ParameterizedTypeReference<>() {
+	};
 
 	private static final String IMAGE_URL = "https://images.igdb.com/igdb/image/upload/t_cover_small_2x/%s.jpg";
 
@@ -85,9 +101,17 @@ class IgdbClient implements CatalogSource {
 			return List.of();
 		}
 		String slug = toSlug(term);
-		List<IgdbGame> wholeWords = request(WHOLE_WORDS_QUERY.formatted(term));
-		List<IgdbGame> wordStarts = slug.isEmpty() ? List.of() : request(WORD_START_QUERY.formatted(slug, term));
+		List<IgdbGame> wholeWords = request(WHOLE_WORDS_QUERY.formatted(term), GAMES);
+		List<IgdbGame> wordStarts = slug.isEmpty() ? List.of()
+				: request(WORD_START_QUERY.formatted(slug, term), GAMES);
 		return merge(slug, wholeWords, wordStarts).map(IgdbClient::toItem).toList();
+	}
+
+	@Override
+	public Optional<CatalogDetails> findDetails(CatalogItemKind kind, long externalId) {
+		return request(DETAILS_QUERY.formatted(externalId), GAMES_DETAILS).stream()
+			.findFirst()
+			.map(IgdbDetailsMapper::toDetails);
 	}
 
 	private static Stream<IgdbGame> merge(String slug, List<IgdbGame> wholeWords, List<IgdbGame> wordStarts) {
@@ -105,26 +129,25 @@ class IgdbClient implements CatalogSource {
 			.sorted(Comparator.comparing((IgdbGame game) -> game != sameTitle).thenComparing(MOST_POPULAR));
 	}
 
-	private List<IgdbGame> request(String body) {
+	private <T> List<T> request(String body, ParameterizedTypeReference<List<T>> type) {
 		String token = tokenProvider.token();
 		try {
-			return request(body, token);
+			return request(body, type, token);
 		}
 		catch (HttpClientErrorException.Unauthorized exception) {
-			return request(body, tokenProvider.tokenOtherThan(token));
+			return request(body, type, tokenProvider.tokenOtherThan(token));
 		}
 	}
 
-	private List<IgdbGame> request(String body, String token) {
-		List<IgdbGame> games = limiter.execute(() -> restClient.post()
+	private <T> List<T> request(String body, ParameterizedTypeReference<List<T>> type, String token) {
+		List<T> games = limiter.execute(() -> restClient.post()
 			.uri("/games")
 			.headers((headers) -> headers.setBearerAuth(token))
 			.contentType(PLAIN_TEXT)
 			.accept(MediaType.APPLICATION_JSON)
 			.body(body)
 			.retrieve()
-			.body(new ParameterizedTypeReference<>() {
-			}));
+			.body(type));
 		return games == null ? List.of() : games;
 	}
 

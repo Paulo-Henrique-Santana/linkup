@@ -12,8 +12,6 @@ public interface CatalogSource {
 
 	List<CatalogItem> search(String query);
 
-	default Optional<CatalogDetails> findDetails(CatalogItemKind kind, long externalId) {
-		return Optional.empty();
-	}
+	Optional<CatalogDetails> findDetails(CatalogItemKind kind, long externalId);
 
 }

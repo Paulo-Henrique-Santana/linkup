@@ -2,6 +2,7 @@ package com.linkup.catalog.tmdb;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
+import static org.assertj.core.api.InstanceOfAssertFactories.type;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
@@ -10,10 +11,10 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withUnauthorizedRequest;
 
-import com.linkup.catalog.CatalogDetails;
 import com.linkup.catalog.CatalogItem;
 import com.linkup.catalog.CatalogItemKind;
 import com.linkup.catalog.CatalogSeriesStatus;
+import com.linkup.catalog.CatalogWatchDetails;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -131,7 +132,7 @@ class TmdbClientTests {
 					""", MediaType.APPLICATION_JSON));
 
 		assertThat(client.findDetails(CatalogItemKind.MOVIE, 603))
-			.contains(new CatalogDetails(8.268, 29604, List.of("Ação", "Ficção científica"), 136, null, null, null,
+			.contains(new CatalogWatchDetails(8.268, 29604, List.of("Ação", "Ficção científica"), 136, null, null, null,
 					"https://www.youtube.com/watch?v=matrix"));
 	}
 
@@ -145,7 +146,7 @@ class TmdbClientTests {
 				""", MediaType.APPLICATION_JSON));
 
 		assertThat(client.findDetails(CatalogItemKind.SERIES, 1396))
-			.contains(new CatalogDetails(8.96, 19389, List.of("Drama", "Ficção científica e fantasia"), null, 5, 62,
+			.contains(new CatalogWatchDetails(8.96, 19389, List.of("Drama", "Ficção científica e fantasia"), null, 5, 62,
 					CatalogSeriesStatus.ENDED, null));
 	}
 
@@ -156,7 +157,7 @@ class TmdbClientTests {
 					MediaType.APPLICATION_JSON));
 
 		assertThat(client.findDetails(CatalogItemKind.MOVIE, 1))
-			.contains(new CatalogDetails(null, 0, List.of(), null, null, null, null, null));
+			.contains(new CatalogWatchDetails(null, 0, List.of(), null, null, null, null, null));
 	}
 
 	@ParameterizedTest
@@ -166,8 +167,8 @@ class TmdbClientTests {
 		server.expect(requestTo(DETAILS_URL.formatted("tv/1")))
 			.andRespond(withSuccess("{\"id\": 1, \"status\": \"%s\"}".formatted(tmdbStatus), MediaType.APPLICATION_JSON));
 
-		assertThat(client.findDetails(CatalogItemKind.SERIES, 1)).get()
-			.extracting(CatalogDetails::seriesStatus)
+		assertThat(client.findDetails(CatalogItemKind.SERIES, 1)).get(type(CatalogWatchDetails.class))
+			.extracting(CatalogWatchDetails::seriesStatus)
 			.isEqualTo(status);
 	}
 
@@ -200,8 +201,8 @@ class TmdbClientTests {
 			.andRespond(withSuccess("{\"id\": 1, \"videos\": {\"results\": [%s]}}".formatted(videos),
 					MediaType.APPLICATION_JSON));
 
-		assertThat(client.findDetails(CatalogItemKind.SERIES, 1)).get()
-			.extracting(CatalogDetails::trailerUrl)
+		assertThat(client.findDetails(CatalogItemKind.SERIES, 1)).get(type(CatalogWatchDetails.class))
+			.extracting(CatalogWatchDetails::trailerUrl)
 			.isEqualTo("https://www.youtube.com/watch?v=best");
 	}
 

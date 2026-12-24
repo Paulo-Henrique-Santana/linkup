@@ -47,9 +47,10 @@ class CatalogControllerTests {
 	}
 
 	@Test
-	void returnsTheDetailsOfAnItem() {
-		given(catalogService.findDetails(CatalogItemKind.SERIES, 1396)).willReturn(Optional.of(new CatalogDetails(8.9,
-				19389, List.of("Drama", "Crime"), null, 5, 62, CatalogSeriesStatus.ENDED, "https://video/trailer")));
+	void returnsTheDetailsOfASeries() {
+		given(catalogService.findDetails(CatalogItemKind.SERIES, 1396))
+			.willReturn(Optional.of(new CatalogWatchDetails(8.9, 19389, List.of("Drama", "Crime"), null, 5, 62,
+					CatalogSeriesStatus.ENDED, "https://video/trailer")));
 
 		assertThat(mvc.get().uri("/catalog/SERIES/1396")).hasStatusOk().bodyJson().isStrictlyEqualTo("""
 				{
@@ -61,6 +62,28 @@ class CatalogControllerTests {
 					"episodeCount": 62,
 					"seriesStatus": "ENDED",
 					"trailerUrl": "https://video/trailer"
+				}
+				""");
+	}
+
+	@Test
+	void returnsTheDetailsOfAGame() {
+		given(catalogService.findDetails(CatalogItemKind.GAME, 212089)).willReturn(Optional.of(new CatalogGameDetails(
+				7.6, 225, List.of("Aventura"), List.of("Terror"), List.of("Cooperativo"), 4,
+				List.of(CatalogLanguageSupport.SUBTITLES, CatalogLanguageSupport.INTERFACE), "https://video/trailer",
+				List.of(new CatalogStoreLink(CatalogStore.STEAM, "https://store/game")))));
+
+		assertThat(mvc.get().uri("/catalog/GAME/212089")).hasStatusOk().bodyJson().isStrictlyEqualTo("""
+				{
+					"rating": 7.6,
+					"ratingCount": 225,
+					"genres": ["Aventura"],
+					"themes": ["Terror"],
+					"gameModes": ["Cooperativo"],
+					"maxOnlinePlayers": 4,
+					"portugueseSupport": ["SUBTITLES", "INTERFACE"],
+					"trailerUrl": "https://video/trailer",
+					"storeLinks": [{"store": "STEAM", "url": "https://store/game"}]
 				}
 				""");
 	}

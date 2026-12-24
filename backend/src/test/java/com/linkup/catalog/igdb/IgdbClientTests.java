@@ -2,6 +2,7 @@ package com.linkup.catalog.igdb;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
+import static org.assertj.core.api.InstanceOfAssertFactories.type;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.content;
@@ -13,14 +14,21 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withTooManyRequests;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withUnauthorizedRequest;
 
+import com.linkup.catalog.CatalogGameDetails;
 import com.linkup.catalog.CatalogItem;
 import com.linkup.catalog.CatalogItemKind;
+import com.linkup.catalog.CatalogLanguageSupport;
+import com.linkup.catalog.CatalogStore;
+import com.linkup.catalog.CatalogStoreLink;
+import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -248,6 +256,130 @@ class IgdbClientTests {
 	@Test
 	void doesNotSearchForATermWithoutSearchableCharacters() {
 		assertThat(client.search("\"\\")).isEmpty();
+	}
+
+	@Test
+	void mapsTheDetailsOfAGame() {
+		respondWithToken("token-1");
+		expectRequest("token-1").andExpect(header("Client-ID", "test-id")).andExpect(content().string("""
+				fields total_rating,total_rating_count,genres.name,themes.name,game_modes.name,
+					multiplayer_modes.onlinemax,multiplayer_modes.onlinecoopmax,
+					language_supports.language.locale,language_supports.language_support_type,
+					videos.name,videos.video_id,websites.type,websites.url;
+				where id = 212089;
+				""")).andRespond(withGames("""
+				{"id": 212089, "total_rating": 75.5, "total_rating_count": 225,
+					"genres": [{"id": 31, "name": "Adventure"}, {"id": 999, "name": "New genre"}],
+					"themes": [{"id": 19, "name": "Horror"}, {"id": 999, "name": "New theme"}],
+					"game_modes": [{"id": 3, "name": "Co-operative"}, {"id": 999, "name": "New mode"}],
+					"multiplayer_modes": [{"id": 1, "onlinecoopmax": 4}],
+					"language_supports": [
+						{"id": 1, "language": {"id": 1, "locale": "pt-BR"}, "language_support_type": 3},
+						{"id": 2, "language": {"id": 1, "locale": "pt-BR"}, "language_support_type": 2},
+						{"id": 3, "language": {"id": 2, "locale": "pt-PT"}, "language_support_type": 1},
+						{"id": 4, "language_support_type": 1}
+					],
+					"videos": [{"id": 1, "name": "Trailer", "video_id": "game"}],
+					"websites": [{"id": 1, "type": 13, "url": "https://store/steam"}]}
+				"""));
+
+		assertThat(client.findDetails(CatalogItemKind.GAME, 212089)).contains(new CatalogGameDetails(7.55, 225,
+				List.of("Aventura", "New genre"), List.of("Terror", "New theme"), List.of("Cooperativo", "New mode"), 4,
+				List.of(CatalogLanguageSupport.SUBTITLES, CatalogLanguageSupport.INTERFACE),
+				"https://www.youtube.com/watch?v=game",
+				List.of(new CatalogStoreLink(CatalogStore.STEAM, "https://store/steam"))));
+	}
+
+	@Test
+	void leavesOutTheDetailsIgdbDoesNotKnow() {
+		respondWithToken("token-1");
+		expectRequest("token-1").andRespond(withGames("{\"id\": 1}"));
+
+		assertThat(client.findDetails(CatalogItemKind.GAME, 1)).contains(new CatalogGameDetails(null, 0, List.of(),
+				List.of(), List.of(), null, List.of(), null, List.of()));
+	}
+
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', textBlock = """
+			{"onlinemax": 8, "onlinecoopmax": 4}                    | 8
+			{"onlinemax": 4}, {"onlinemax": 0, "onlinecoopmax": 16} | 16
+			{"onlinemax": 9999}, {"onlinemax": 12}                  | 12
+			{"onlinemax": 1}                                        |
+			{"onlinemax": 0, "onlinecoopmax": 0}                    |
+			""")
+	void findsTheMostPlayersOnline(String multiplayerModes, Integer players) {
+		respondWithToken("token-1");
+		expectRequest("token-1")
+			.andRespond(withGames("{\"id\": 1, \"multiplayer_modes\": [%s]}".formatted(multiplayerModes)));
+
+		assertThat(client.findDetails(CatalogItemKind.GAME, 1)).get(type(CatalogGameDetails.class))
+			.extracting(CatalogGameDetails::maxOnlinePlayers)
+			.isEqualTo(players);
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {
+			"""
+					{"id": 1, "name": "Trailer", "video_id": "x"}, {"id": 2, "name": "Launch Trailer", "video_id": "best"}
+					""",
+			"""
+					{"id": 1, "name": "Gameplay Trailer", "video_id": "x"}, {"id": 2, "name": "Trailer", "video_id": "best"}
+					""",
+			"""
+					{"id": 1, "name": "DLC Trailer", "video_id": "x"},
+					{"id": 2, "name": "Gameplay trailer", "video_id": "best"}
+					""",
+			"""
+					{"id": 3, "name": "Trailer", "video_id": "x"}, {"id": 2, "name": "Trailer", "video_id": "best"}
+					""",
+			"""
+					{"id": 1, "name": "Dev Diary", "video_id": "x"}, {"id": 2, "video_id": "x"},
+					{"id": 3, "name": "Launch Trailer"}, {"id": 4, "name": "Teaser Trailer", "video_id": "best"}
+					""" })
+	void choosesTheOldestTrailerPreferringTheLaunchOne(String videos) {
+		respondWithToken("token-1");
+		expectRequest("token-1").andRespond(withGames("{\"id\": 1, \"videos\": [%s]}".formatted(videos)));
+
+		assertThat(client.findDetails(CatalogItemKind.GAME, 1)).get(type(CatalogGameDetails.class))
+			.extracting(CatalogGameDetails::trailerUrl)
+			.isEqualTo("https://www.youtube.com/watch?v=best");
+	}
+
+	@ParameterizedTest
+	@CsvSource({ "1 16 13 23,STEAM", "1 24 23 16,EPIC_GAMES PLAYSTATION NINTENDO",
+			"26 25 24 23 22 17 16 15 12 11 10,"
+					+ "EPIC_GAMES GOG XBOX PLAYSTATION NINTENDO GOOGLE_PLAY APP_STORE ITCH_IO META GAME_JOLT",
+			"1 18 9,OFFICIAL_SITE", "18 9 3,''" })
+	void linksToSteamOrElseToTheOtherStoresOrElseToTheOfficialSite(String websiteTypes, String stores) {
+		String websites = Arrays.stream(websiteTypes.split(" "))
+			.map((type) -> "{\"type\": %1$s, \"url\": \"https://site/%1$s\"}".formatted(type))
+			.collect(Collectors.joining(","));
+		respondWithToken("token-1");
+		expectRequest("token-1").andRespond(withGames("{\"id\": 1, \"websites\": [%s]}".formatted(websites)));
+
+		assertThat(client.findDetails(CatalogItemKind.GAME, 1)).get(type(CatalogGameDetails.class))
+			.extracting((details) -> details.storeLinks()
+				.stream()
+				.map((link) -> link.store().name())
+				.collect(Collectors.joining(" ")))
+			.isEqualTo(stores);
+	}
+
+	@Test
+	void findsNoDetailsForAnUnknownGame() {
+		respondWithToken("token-1");
+		expectRequest("token-1").andRespond(withGames());
+
+		assertThat(client.findDetails(CatalogItemKind.GAME, 1)).isEmpty();
+	}
+
+	@Test
+	void failsWhenTheDetailsRequestFails() {
+		respondWithToken("token-1");
+		expectRequest("token-1").andRespond(withTooManyRequests());
+
+		assertThatExceptionOfType(RestClientException.class)
+			.isThrownBy(() -> client.findDetails(CatalogItemKind.GAME, 1));
 	}
 
 	@Test

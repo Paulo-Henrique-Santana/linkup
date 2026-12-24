@@ -120,7 +120,7 @@ class CatalogServiceTests {
 	}
 
 	private static CatalogDetails details(Integer runtimeMinutes) {
-		return new CatalogDetails(8.3, 100, List.of("Ação"), runtimeMinutes, null, null, null, null);
+		return new CatalogWatchDetails(8.3, 100, List.of("Ação"), runtimeMinutes, null, null, null, null);
 	}
 
 	@Test

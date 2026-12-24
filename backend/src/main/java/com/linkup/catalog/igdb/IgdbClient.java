@@ -5,10 +5,17 @@ import com.linkup.catalog.CatalogItemKind;
 import com.linkup.catalog.CatalogSource;
 import com.linkup.event.EventType;
 import java.nio.charset.StandardCharsets;
+import java.text.Normalizer;
 import java.time.Duration;
 import java.time.InstantSource;
 import java.time.ZoneOffset;
+import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Stream;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
@@ -21,10 +28,24 @@ class IgdbClient implements CatalogSource {
 
 	private static final MediaType PLAIN_TEXT = new MediaType(MediaType.TEXT_PLAIN, StandardCharsets.UTF_8);
 
-	private static final String QUERY = """
+	private static final int MAX_RESULTS = 20;
+
+	private static final int WHOLE_WORDS_RESULTS = 10;
+
+	private static final Comparator<IgdbGame> MOST_POPULAR = Comparator.comparing(IgdbGame::popularity).reversed();
+
+	private static final String WHOLE_WORDS_QUERY = """
 			search "%s";
-			fields name,cover.image_id,first_release_date,summary;
+			fields name,cover.image_id,first_release_date,summary,total_rating_count;
 			where version_parent = null & game_type = (0,4,8,9,10,11);
+			limit 50;
+			""";
+
+	private static final String WORD_START_QUERY = """
+			fields name,cover.image_id,first_release_date,summary,total_rating_count;
+			where version_parent = null & game_type = (0,4,8,9,10,11)
+				& (slug ~ "%1$s"* | slug ~ *"-%1$s"* | name ~ "%2$s"* | name ~ *" %2$s"*);
+			sort total_rating_count desc;
 			limit 20;
 			""";
 
@@ -63,7 +84,28 @@ class IgdbClient implements CatalogSource {
 		if (term.isEmpty()) {
 			return List.of();
 		}
-		String body = QUERY.formatted(term);
+		String slug = toSlug(term);
+		List<IgdbGame> wholeWords = request(WHOLE_WORDS_QUERY.formatted(term));
+		List<IgdbGame> wordStarts = slug.isEmpty() ? List.of() : request(WORD_START_QUERY.formatted(slug, term));
+		return merge(slug, wholeWords, wordStarts).map(IgdbClient::toItem).toList();
+	}
+
+	private static Stream<IgdbGame> merge(String slug, List<IgdbGame> wholeWords, List<IgdbGame> wordStarts) {
+		IgdbGame sameTitle = Stream.concat(wholeWords.stream(), wordStarts.stream())
+			.filter((game) -> toSlug(game.name()).equals(slug))
+			.min(MOST_POPULAR)
+			.orElse(null);
+		Set<Long> ids = new HashSet<>();
+		return Stream
+			.of(Stream.ofNullable(sameTitle), wholeWords.stream().sorted(MOST_POPULAR).limit(WHOLE_WORDS_RESULTS),
+					wordStarts.stream(), wholeWords.stream().sorted(MOST_POPULAR))
+			.flatMap(Function.identity())
+			.filter((game) -> ids.add(game.id()))
+			.limit(MAX_RESULTS)
+			.sorted(Comparator.comparing((IgdbGame game) -> game != sameTitle).thenComparing(MOST_POPULAR));
+	}
+
+	private List<IgdbGame> request(String body) {
 		String token = tokenProvider.token();
 		try {
 			return request(body, token);
@@ -73,7 +115,7 @@ class IgdbClient implements CatalogSource {
 		}
 	}
 
-	private List<CatalogItem> request(String body, String token) {
+	private List<IgdbGame> request(String body, String token) {
 		List<IgdbGame> games = limiter.execute(() -> restClient.post()
 			.uri("/games")
 			.headers((headers) -> headers.setBearerAuth(token))
@@ -83,7 +125,15 @@ class IgdbClient implements CatalogSource {
 			.retrieve()
 			.body(new ParameterizedTypeReference<>() {
 			}));
-		return games == null ? List.of() : games.stream().map(IgdbClient::toItem).toList();
+		return games == null ? List.of() : games;
+	}
+
+	private static String toSlug(String text) {
+		return Normalizer.normalize(text, Normalizer.Form.NFD)
+			.replaceAll("[\\p{M}'’´`]", "")
+			.toLowerCase(Locale.ROOT)
+			.replaceAll("[^\\p{L}\\p{N}]+", "-")
+			.replaceAll("^-|-$", "");
 	}
 
 	private static CatalogItem toItem(IgdbGame game) {

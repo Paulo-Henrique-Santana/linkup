@@ -1,6 +1,6 @@
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { CatalogDetails } from '../catalog-details';
+import { CatalogGameDetails, CatalogWatchDetails } from '../catalog-details';
 import { CatalogItem } from '../catalog-item';
 import { EventType } from '../event-type';
 import { CatalogSearch } from './catalog-search';
@@ -14,7 +14,7 @@ const matrix: CatalogItem = {
   imageUrl: 'https://image.tmdb.org/t/p/w185/matrix.jpg',
 };
 
-const matrixDetails: CatalogDetails = {
+const matrixDetails: CatalogWatchDetails = {
   rating: 8.3,
   ratingCount: 29604,
   genres: ['Ação'],
@@ -32,6 +32,18 @@ const zelda: CatalogItem = {
   releaseYear: 2017,
   overview: null,
   imageUrl: null,
+};
+
+const zeldaDetails: CatalogGameDetails = {
+  rating: 9.7,
+  ratingCount: 3500,
+  genres: ['Aventura'],
+  themes: ['Fantasia'],
+  gameModes: ['Um jogador'],
+  maxOnlinePlayers: null,
+  portugueseSupport: [],
+  trailerUrl: null,
+  storeLinks: [],
 };
 
 const unknownSeries: CatalogItem = {
@@ -285,8 +297,10 @@ describe('CatalogSearch', () => {
     await respond('/api/catalog?type=PLAY&query=zelda', [zelda]);
     options()[0].click();
     await settle();
+    http.expectOne('/api/catalog/GAME/7346').flush(zeldaDetails);
+    await settle();
     expect(element().textContent).toContain('Jogo · 2017');
-    http.expectNone('/api/catalog/GAME/7346');
+    expect(element().textContent).toContain('Um jogador');
   });
 
   it('should credit the source of each type', async () => {

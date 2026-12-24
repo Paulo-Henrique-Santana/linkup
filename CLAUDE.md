@@ -115,6 +115,7 @@ Libraries:
 - **Lombok**: boilerplate in classes. Prefer Java records for DTOs.
 - **MapStruct**: entity to DTO mapping. Mappers are Spring beans (`defaultComponentModel=spring`).
 - **RestClient** and **Caffeine**: calls to the external APIs and in-memory cache of the searches.
+- **Spring Security** (OAuth2 Client): login with Discord.
 - **springdoc-openapi**: API docs at `/api/swagger-ui.html` and `/api/v3/api-docs`.
 - **Spring Boot Actuator**: health check at `/api/actuator/health`.
 - Tests: **JUnit 5**, **Mockito**, **AssertJ** and **Testcontainers** (PostgreSQL in Docker).
@@ -122,6 +123,14 @@ Libraries:
 All backend routes are under `/api` (`server.servlet.context-path`). Map controllers without the prefix: `@RequestMapping("/events")` is served at `/api/events`.
 
 The Angular dev server proxies `/api` to `http://localhost:8080` (`frontend/proxy.conf.json`), so the frontend calls the API with relative URLs (`/api/...`) and needs no CORS setup.
+
+Login uses OAuth2 with [Discord](https://discord.com/developers/applications), only with the `identify` scope and a session cookie. There is no password login:
+
+- The login screen (`/login`) links to `/api/oauth2/authorization/discord`. After the login the backend redirects to `linkup.frontend-url` (`FRONTEND_URL`, by default `http://localhost:4200`), or to `/login?error` when it fails.
+- The redirect URI registered on Discord uses the frontend address, because of the proxy: `http://localhost:4200/api/login/oauth2/code/discord`.
+- `DISCORD_CLIENT_ID` and `DISCORD_CLIENT_SECRET` go in `backend/.env`. Keep `not-configured` while you do not have them: the app starts without the login. A blank ID stops the startup, and a blank secret only makes the login fail.
+- `SecurityConfig` still allows every route, but the CSRF protection is on: `POST`, `PUT`, `PATCH` and `DELETE` return 403 without a CSRF token (`with(csrf())` in the tests).
+- `@WebMvcTest` tests need `@Import(SecurityConfig.class)`, otherwise Spring Security blocks every request.
 
 External APIs, used to search for what the group will watch or play:
 

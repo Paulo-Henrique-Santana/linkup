@@ -13,7 +13,7 @@ class CatalogExceptionHandler {
 	@ExceptionHandler
 	ProblemDetail handle(CatalogUnavailableException exception) {
 		log.warn(exception.getMessage(), exception.getCause());
-		return ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, "The catalog search is unavailable");
+		return ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, "The catalog is unavailable");
 	}
 
 }

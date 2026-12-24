@@ -1,18 +1,26 @@
 package com.linkup.catalog.tmdb;
 
+import com.linkup.catalog.CatalogDetails;
 import com.linkup.catalog.CatalogItem;
 import com.linkup.catalog.CatalogItemKind;
+import com.linkup.catalog.CatalogSeriesStatus;
 import com.linkup.catalog.CatalogSource;
+import com.linkup.catalog.tmdb.TmdbDetailsResponse.Genre;
+import com.linkup.catalog.tmdb.TmdbDetailsResponse.Video;
+import com.linkup.catalog.tmdb.TmdbDetailsResponse.Videos;
 import com.linkup.catalog.tmdb.TmdbSearchResponse.Result;
 import com.linkup.event.EventType;
 import java.time.LocalDate;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
@@ -25,6 +33,17 @@ class TmdbClient implements CatalogSource {
 	private static final String TV = "tv";
 
 	private static final String IMAGE_BASE_URL = "https://image.tmdb.org/t/p/w185";
+
+	private static final String TRAILER_BASE_URL = "https://www.youtube.com/watch?v=";
+
+	private static final Comparator<Video> BEST_TRAILER = Comparator
+		.comparing((Video video) -> !"pt".equals(video.language()))
+		.thenComparing((video) -> !Boolean.TRUE.equals(video.official()))
+		.thenComparing(Video::publishedAt, Comparator.nullsLast(Comparator.naturalOrder()));
+
+	private static final Map<Long, String> GENRES_WITHOUT_TRANSLATION = Map.of(10759L, "Ação e aventura", 10762L,
+			"Infantil", 10763L, "Notícias", 10764L, "Reality show", 10765L, "Ficção científica e fantasia", 10766L,
+			"Novela", 10767L, "Talk show", 10768L, "Guerra e política");
 
 	private final TmdbProperties properties;
 
@@ -53,6 +72,21 @@ class TmdbClient implements CatalogSource {
 		Map<String, String> fallbackOverviews = results.stream().allMatch(TmdbClient::hasOverview) ? Map.of()
 				: englishOverviews(query);
 		return results.stream().map((result) -> toItem(result, fallbackOverviews)).toList();
+	}
+
+	@Override
+	public Optional<CatalogDetails> findDetails(CatalogItemKind kind, long externalId) {
+		try {
+			TmdbDetailsResponse response = restClient.get()
+				.uri("/{type}/{id}?language=pt-BR&append_to_response=videos&include_video_language=pt-BR,en-US",
+						kind == CatalogItemKind.MOVIE ? MOVIE : TV, externalId)
+				.retrieve()
+				.body(TmdbDetailsResponse.class);
+			return Optional.ofNullable(response).map((details) -> toDetails(kind, details));
+		}
+		catch (HttpClientErrorException.NotFound exception) {
+			return Optional.empty();
+		}
 	}
 
 	private Map<String, String> englishOverviews(String query) {
@@ -85,6 +119,48 @@ class TmdbClient implements CatalogSource {
 				movie ? result.title() : result.name(), date == null ? null : date.getYear(),
 				hasOverview(result) ? result.overview() : fallbackOverviews.get(key(result)),
 				result.posterPath() == null ? null : IMAGE_BASE_URL + result.posterPath());
+	}
+
+	private static CatalogDetails toDetails(CatalogItemKind kind, TmdbDetailsResponse response) {
+		Integer ratingCount = positiveOrNull(response.voteCount());
+		return new CatalogDetails(ratingCount == null ? null : response.voteAverage(),
+				ratingCount == null ? 0 : ratingCount, genres(response.genres()), positiveOrNull(response.runtime()),
+				positiveOrNull(response.numberOfSeasons()), positiveOrNull(response.numberOfEpisodes()),
+				kind == CatalogItemKind.SERIES ? seriesStatus(response.status()) : null, trailerUrl(response.videos()));
+	}
+
+	private static List<String> genres(List<Genre> genres) {
+		return genres == null ? List.of()
+				: genres.stream()
+					.map((genre) -> GENRES_WITHOUT_TRANSLATION.getOrDefault(genre.id(), genre.name()))
+					.toList();
+	}
+
+	private static CatalogSeriesStatus seriesStatus(String status) {
+		return switch (status) {
+			case "Planned" -> CatalogSeriesStatus.PLANNED;
+			case "In Production" -> CatalogSeriesStatus.IN_PRODUCTION;
+			case "Returning Series" -> CatalogSeriesStatus.AIRING;
+			case "Ended" -> CatalogSeriesStatus.ENDED;
+			case "Canceled" -> CatalogSeriesStatus.CANCELED;
+			case null, default -> null;
+		};
+	}
+
+	private static String trailerUrl(Videos videos) {
+		if (videos == null || videos.results() == null) {
+			return null;
+		}
+		return videos.results()
+			.stream()
+			.filter((video) -> "YouTube".equals(video.site()) && "Trailer".equals(video.type()))
+			.min(BEST_TRAILER)
+			.map((video) -> TRAILER_BASE_URL + video.key())
+			.orElse(null);
+	}
+
+	private static Integer positiveOrNull(Integer value) {
+		return value == null || value <= 0 ? null : value;
 	}
 
 	private static boolean hasOverview(Result result) {

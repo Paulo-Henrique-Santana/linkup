@@ -7,6 +7,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 
 import com.linkup.event.EventType;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -45,9 +46,36 @@ class CatalogControllerTests {
 					""");
 	}
 
+	@Test
+	void returnsTheDetailsOfAnItem() {
+		given(catalogService.findDetails(CatalogItemKind.SERIES, 1396)).willReturn(Optional.of(new CatalogDetails(8.9,
+				19389, List.of("Drama", "Crime"), null, 5, 62, CatalogSeriesStatus.ENDED, "https://video/trailer")));
+
+		assertThat(mvc.get().uri("/catalog/SERIES/1396")).hasStatusOk().bodyJson().isStrictlyEqualTo("""
+				{
+					"rating": 8.9,
+					"ratingCount": 19389,
+					"genres": ["Drama", "Crime"],
+					"runtimeMinutes": null,
+					"seasonCount": 5,
+					"episodeCount": 62,
+					"seriesStatus": "ENDED",
+					"trailerUrl": "https://video/trailer"
+				}
+				""");
+	}
+
+	@Test
+	void reportsAnItemWithoutDetails() {
+		given(catalogService.findDetails(CatalogItemKind.MOVIE, 1)).willReturn(Optional.empty());
+
+		assertThat(mvc.get().uri("/catalog/MOVIE/1")).hasStatus(HttpStatus.NOT_FOUND)
+			.hasContentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON);
+	}
+
 	@ParameterizedTest
 	@ValueSource(strings = { "/catalog", "/catalog?type=WATCH", "/catalog?query=matrix", "/catalog?type=WATCH&query= ",
-			"/catalog?type=READ&query=matrix" })
+			"/catalog?type=READ&query=matrix", "/catalog/BOOK/1", "/catalog/MOVIE/0", "/catalog/MOVIE/matrix" })
 	void rejectsInvalidParameters(String uri) {
 		assertThat(mvc.get().uri(uri)).hasStatus(HttpStatus.BAD_REQUEST)
 			.hasContentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON);

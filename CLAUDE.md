@@ -127,11 +127,11 @@ External APIs, used to search for what the group will watch or play:
 
 | Event type | API | Notes |
 |---|---|---|
-| `WATCH` | [TMDB](https://developer.themoviedb.org/docs/getting-started) | Movies, series and anime. Request `language=pt-BR`; there is no language fallback, so request `en-US` when the overview is empty. About 40 requests per second. Refresh stored data within 6 months (IDs can be kept). |
+| `WATCH` | [TMDB](https://developer.themoviedb.org/docs/getting-started) | Movies, series and anime. Request `language=pt-BR`; there is no language fallback, so request `en-US` when the overview is empty. The video filter needs the full code (`pt-BR`; `pt` returns only videos from Portugal), and some series genres have no translation. About 40 requests per second. Refresh stored data within 6 months (IDs can be kept). |
 | `PLAY` | [IGDB](https://api-docs.igdb.com/) | Games. Text is in English only. OAuth client credentials from Twitch. 4 requests per second and up to 8 open requests. `search` matches whole words and alternative names only, so a second request matches the start of the words in `slug` and `name`. |
 
 - Call them only from the backend. The frontend uses our own `/api` routes.
-- Never commit the credentials: the repository is public. Locally they go in `backend/.env` (git-ignored; copy it from `backend/.env.example`). Without them the search returns 503.
+- Never commit the credentials: the repository is public. Locally they go in `backend/.env` (git-ignored; copy it from `backend/.env.example`). Without them the catalog routes return 503.
 - Both are free while the app is non-commercial. Any revenue requires a paid plan (TMDB) or a partnership (IGDB).
 - Both require visible attribution in the app: the TMDB logo and notice, and a credit to IGDB.com.
 

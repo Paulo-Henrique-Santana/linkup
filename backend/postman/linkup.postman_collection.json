@@ -46,6 +46,30 @@
             },
             "description": "Searches games on IGDB. Requires IGDB_CLIENT_ID and IGDB_CLIENT_SECRET in backend/.env."
           }
+        },
+        {
+          "name": "Movie details",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/catalog/MOVIE/603",
+              "host": ["{{baseUrl}}"],
+              "path": ["catalog", "MOVIE", "603"]
+            },
+            "description": "Rating, genres, runtime and trailer of a movie on TMDB. Requires TMDB_ACCESS_TOKEN in backend/.env."
+          }
+        },
+        {
+          "name": "Series details",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/catalog/SERIES/1396",
+              "host": ["{{baseUrl}}"],
+              "path": ["catalog", "SERIES", "1396"]
+            },
+            "description": "Rating, genres, seasons, episodes, status and trailer of a series on TMDB. Requires TMDB_ACCESS_TOKEN in backend/.env."
+          }
         }
       ]
     },

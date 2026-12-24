@@ -8,6 +8,9 @@
       <div class="flex min-w-0 flex-1 flex-col gap-1">
         <p class="font-medium wrap-break-word">{{ item.title }}</p>
         <p class="text-sm text-muted-color">{{ describe(item) }}</p>
+        @if (type() === 'WATCH') {
+          <app-watch-details class="mb-1" [item]="item" />
+        }
         @if (item.overview) {
           <p
             #overview

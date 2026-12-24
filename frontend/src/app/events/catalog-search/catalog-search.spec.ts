@@ -1,5 +1,6 @@
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { CatalogDetails } from '../catalog-details';
 import { CatalogItem } from '../catalog-item';
 import { EventType } from '../event-type';
 import { CatalogSearch } from './catalog-search';
@@ -11,6 +12,26 @@ const matrix: CatalogItem = {
   releaseYear: 1999,
   overview: 'Um hacker descobre a verdade.',
   imageUrl: 'https://image.tmdb.org/t/p/w185/matrix.jpg',
+};
+
+const matrixDetails: CatalogDetails = {
+  rating: 8.3,
+  ratingCount: 29604,
+  genres: ['Ação'],
+  runtimeMinutes: 136,
+  seasonCount: null,
+  episodeCount: null,
+  seriesStatus: null,
+  trailerUrl: null,
+};
+
+const zelda: CatalogItem = {
+  kind: 'GAME',
+  externalId: 7346,
+  title: 'Zelda',
+  releaseYear: 2017,
+  overview: null,
+  imageUrl: null,
 };
 
 const unknownSeries: CatalogItem = {
@@ -68,11 +89,17 @@ describe('CatalogSearch', () => {
     await settle();
   };
 
+  const respondDetails = async () => {
+    http.expectOne('/api/catalog/MOVIE/603').flush(matrixDetails);
+    await settle();
+  };
+
   const selectMatrix = async () => {
     await typeQuery('matrix');
     await respond('/api/catalog?type=WATCH&query=matrix', [matrix]);
     options()[0].click();
     await settle();
+    await respondDetails();
   };
 
   beforeEach(async () => {
@@ -178,6 +205,7 @@ describe('CatalogSearch', () => {
     await respond('/api/catalog?type=WATCH&query=matrix', [matrix]);
     await press('ArrowDown');
     await press('Enter');
+    await respondDetails();
     expect(fixture.componentInstance.selected()).toEqual(matrix);
   });
 
@@ -189,6 +217,7 @@ describe('CatalogSearch', () => {
     expect(document.activeElement?.textContent?.trim()).toBe('Trocar');
     expect(element().textContent).toContain('Matrix');
     expect(element().textContent).toContain('Filme · 1999');
+    expect(element().textContent).toContain('2h 16min');
     expect(element().textContent).toContain('Um hacker descobre a verdade.');
   });
 
@@ -253,7 +282,11 @@ describe('CatalogSearch', () => {
   it('should search games when the type is play', async () => {
     await createSearch('PLAY');
     await typeQuery('zelda');
-    await respond('/api/catalog?type=PLAY&query=zelda', []);
+    await respond('/api/catalog?type=PLAY&query=zelda', [zelda]);
+    options()[0].click();
+    await settle();
+    expect(element().textContent).toContain('Jogo · 2017');
+    http.expectNone('/api/catalog/GAME/7346');
   });
 
   it('should credit the source of each type', async () => {

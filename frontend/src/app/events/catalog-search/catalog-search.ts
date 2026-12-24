@@ -24,6 +24,7 @@ import {
 import { ButtonDirective } from 'primeng/button';
 import { CatalogItem, CatalogItemKind } from '../catalog-item';
 import { EventType } from '../event-type';
+import { WatchDetails } from '../watch-details/watch-details';
 
 const FIELD_TEXTS: Record<EventType, { label: string; placeholder: string }> = {
   WATCH: { label: 'O que vocês vão assistir?', placeholder: 'Busque um filme, série ou anime' },
@@ -37,7 +38,7 @@ const KIND_LABELS: Record<CatalogItemKind, string> = {
 };
 
 @Component({
-  imports: [AutoComplete, ButtonDirective, FormsModule, NgTemplateOutlet],
+  imports: [AutoComplete, ButtonDirective, FormsModule, NgTemplateOutlet, WatchDetails],
   selector: 'app-catalog-search',
   templateUrl: './catalog-search.html',
 })

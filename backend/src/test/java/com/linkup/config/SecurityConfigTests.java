@@ -58,6 +58,7 @@ class SecurityConfigTests {
 			.hasParameter("response_type", "code")
 			.hasParameter("client_id", "client-id")
 			.hasParameter("scope", "identify")
+			.hasParameter("prompt", "none")
 			.hasParameter("redirect_uri", "http://localhost" + CALLBACK);
 	}
 

@@ -1,11 +1,14 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/auth/auth-guard';
+import { guestGuard } from './core/auth/guest-guard';
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'login' },
   {
     path: 'login',
     title: 'Entrar | Linkup',
+    canActivate: [guestGuard],
+    runGuardsAndResolvers: 'always',
     loadComponent: () => import('./auth/login/login').then((module) => module.Login),
   },
   {

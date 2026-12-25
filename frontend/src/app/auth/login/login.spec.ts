@@ -1,7 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { routes } from '../../app.routes';
 import { Login } from './login';
 
 describe('Login', () => {
@@ -12,7 +11,9 @@ describe('Login', () => {
   };
 
   beforeEach(() => {
-    TestBed.configureTestingModule({ providers: [provideRouter(routes)] });
+    TestBed.configureTestingModule({
+      providers: [provideRouter([{ path: 'login', component: Login }])],
+    });
   });
 
   it('should offer only the login with Discord', async () => {
@@ -51,5 +52,21 @@ describe('Login', () => {
 
     await harness.navigateByUrl('/login?error=session-expired', Login);
     expect(message()).toContain('Sua sessão expirou.');
+  });
+
+  it('should repeat the navigation only when the browser restores the screen', async () => {
+    const element = await open('/login?error=session-expired');
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl');
+
+    window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: false }));
+    expect(navigate).not.toHaveBeenCalled();
+
+    window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true }));
+    expect(navigate).toHaveBeenCalledExactlyOnceWith('/login?error=session-expired', {
+      onSameUrlNavigation: 'reload',
+      replaceUrl: true,
+    });
+    await navigate.mock.results[0].value;
+    expect(element.querySelector('p-message')?.textContent).toContain('Sua sessão expirou.');
   });
 });

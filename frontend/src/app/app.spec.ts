@@ -24,16 +24,44 @@ describe('App', () => {
 
   it('should open the login page by default', async () => {
     const fixture = TestBed.createComponent(App);
-    await TestBed.inject(Router).navigateByUrl('/');
+    const navigation = TestBed.inject(Router).navigateByUrl('/');
+    (await userRequest()).flush(null, { status: 401, statusText: 'Unauthorized' });
+    await navigation;
     await fixture.whenStable();
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('h1')?.textContent).toContain('Entrar no Linkup');
     expect(compiled.querySelector('app-logged-in-layout header')).toBeNull();
   });
 
+  it('should skip the login page when already logged in', async () => {
+    const fixture = TestBed.createComponent(App);
+    const router = TestBed.inject(Router);
+    const navigation = router.navigateByUrl('/');
+    (await userRequest()).flush({ name: 'Nelly', avatarUrl: null });
+    await navigation;
+    await fixture.whenStable();
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(router.url).toBe('/events/new');
+    expect(compiled.querySelector('h1')?.textContent).toContain('Criar evento');
+  });
+
+  it('should skip the login page when the browser restores it after the login', async () => {
+    const fixture = TestBed.createComponent(App);
+    const router = TestBed.inject(Router);
+    const navigation = router.navigateByUrl('/login');
+    (await userRequest()).flush(null, { status: 401, statusText: 'Unauthorized' });
+    await navigation;
+    await fixture.whenStable();
+
+    window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true }));
+    (await userRequest()).flush({ name: 'Nelly', avatarUrl: null });
+    await vi.waitFor(() => expect(router.url).toBe('/events/new'));
+  });
+
   it('should require the login to create an event', async () => {
     const fixture = TestBed.createComponent(App);
     const navigation = TestBed.inject(Router).navigateByUrl('/events/new');
+    (await userRequest()).flush(null, { status: 401, statusText: 'Unauthorized' });
     (await userRequest()).flush(null, { status: 401, statusText: 'Unauthorized' });
     await navigation;
     await fixture.whenStable();
@@ -65,6 +93,7 @@ describe('App', () => {
     TestBed.inject(HttpTestingController)
       .expectOne('/api/catalog')
       .flush(null, { status: 401, statusText: 'Unauthorized' });
+    (await userRequest()).flush(null, { status: 401, statusText: 'Unauthorized' });
     await vi.waitFor(() => expect(router.url).toBe('/login?error=session-expired'));
     await fixture.whenStable();
     const compiled = fixture.nativeElement as HTMLElement;

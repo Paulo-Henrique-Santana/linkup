@@ -1,0 +1,33 @@
+@if (user(); as user) {
+  <header class="mx-auto flex w-full max-w-xl flex-col gap-3 px-4 pt-4">
+    <div class="flex items-center justify-end gap-3">
+      <p-avatar
+        aria-hidden="true"
+        class="shrink-0"
+        shape="circle"
+        [image]="user.avatarUrl ?? undefined"
+        [icon]="user.avatarUrl ? undefined : 'pi pi-user'"
+      />
+      <span class="truncate text-sm">{{ user.name }}</span>
+      <button
+        pButton
+        type="button"
+        class="shrink-0"
+        severity="secondary"
+        variant="text"
+        size="small"
+        [disabled]="loggingOut()"
+        (click)="logout()"
+      >
+        <i class="pi pi-sign-out" aria-hidden="true"></i>
+        Sair
+      </button>
+    </div>
+    @if (logoutFailed()) {
+      <p-message severity="error" icon="pi pi-exclamation-circle">
+        Não foi possível sair. Tente de novo.
+      </p-message>
+    }
+  </header>
+}
+<router-outlet />

@@ -134,6 +134,7 @@ Login uses OAuth2 with [Discord](https://discord.com/developers/applications), o
 - Every route requires the login, except the login itself and the health check. Without a session the API returns 401 and never redirects.
 - `GET /api/users/me` returns the name and the avatar of the logged-in user. `POST /api/logout` ends the session and returns 204.
 - The CSRF protection is on: `POST`, `PUT`, `PATCH` and `DELETE` return 403 without a CSRF token (401 when there is no session either). The token is in the `XSRF-TOKEN` cookie, and Angular's `HttpClient` sends it back in a header by itself. The cookie path is `/`, not `/api`, otherwise the frontend cannot read it.
+- In the frontend, the screens that require the login are children of the `LoggedInLayout` route in `app.routes.ts`, which has the `authGuard` and shows the user and the logout button. When the session expires, the `authInterceptor` opens `/login?error=session-expired`.
 - `@WebMvcTest` tests need `@Import(SecurityConfig.class)` and `@WithMockUser`, plus `with(csrf())` on writes.
 
 External APIs, used to search for what the group will watch or play:

@@ -29,11 +29,27 @@ describe('Login', () => {
     expect(element.querySelector('p-message')).toBeNull();
   });
 
-  it('should show an error when the login fails', async () => {
-    const element = await open('/login?error');
+  it.each([
+    ['/login?error', 'Não foi possível entrar com o Discord. Tente de novo.'],
+    ['/login?error=session-expired', 'Sua sessão expirou. Entre de novo.'],
+    [
+      '/login?error=unavailable',
+      'Não foi possível acessar o Linkup agora. Tente de novo em instantes.',
+    ],
+  ])('should explain the error of %s', async (url, message) => {
+    const element = await open(url);
 
-    expect(element.querySelector('p-message')?.textContent).toContain(
-      'Não foi possível entrar com o Discord. Tente de novo.',
-    );
+    expect(element.querySelector('p-message')?.textContent).toContain(message);
+  });
+
+  it('should update the message when the error changes with the screen open', async () => {
+    const harness = await RouterTestingHarness.create('/login');
+    const message = () => harness.routeNativeElement!.querySelector('p-message')?.textContent;
+
+    await harness.navigateByUrl('/login?error=unavailable', Login);
+    expect(message()).toContain('Não foi possível acessar o Linkup agora.');
+
+    await harness.navigateByUrl('/login?error=session-expired', Login);
+    expect(message()).toContain('Sua sessão expirou.');
   });
 });

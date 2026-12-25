@@ -18,9 +18,9 @@
     </div>
   </div>
 
-  @if (failed) {
+  @if (errorMessage(); as message) {
     <p-message class="text-balance" severity="error" icon="pi pi-exclamation-circle">
-      Não foi possível entrar com o Discord. Tente de novo.
+      {{ message }}
     </p-message>
   }
 

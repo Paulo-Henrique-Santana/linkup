@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { authGuard } from './core/auth/auth-guard';
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'login' },
@@ -8,9 +9,17 @@ export const routes: Routes = [
     loadComponent: () => import('./auth/login/login').then((module) => module.Login),
   },
   {
-    path: 'events/new',
-    title: 'Criar evento | Linkup',
+    path: '',
+    canActivate: [authGuard],
     loadComponent: () =>
-      import('./events/create-event/create-event').then((module) => module.CreateEvent),
+      import('./auth/logged-in-layout/logged-in-layout').then((module) => module.LoggedInLayout),
+    children: [
+      {
+        path: 'events/new',
+        title: 'Criar evento | Linkup',
+        loadComponent: () =>
+          import('./events/create-event/create-event').then((module) => module.CreateEvent),
+      },
+    ],
   },
 ];

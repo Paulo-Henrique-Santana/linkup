@@ -1,13 +1,18 @@
+import { HttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter, Router } from '@angular/router';
+import { Router } from '@angular/router';
 import { App } from './app';
-import { routes } from './app.routes';
+import { appConfig } from './app.config';
 
 describe('App', () => {
+  const userRequest = () =>
+    vi.waitFor(() => TestBed.inject(HttpTestingController).expectOne('/api/users/me'));
+
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: [provideRouter(routes)],
+      providers: [...appConfig.providers, provideHttpClientTesting()],
     }).compileComponents();
   });
 
@@ -23,5 +28,46 @@ describe('App', () => {
     await fixture.whenStable();
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('h1')?.textContent).toContain('Entrar no Linkup');
+    expect(compiled.querySelector('app-logged-in-layout header')).toBeNull();
+  });
+
+  it('should require the login to create an event', async () => {
+    const fixture = TestBed.createComponent(App);
+    const navigation = TestBed.inject(Router).navigateByUrl('/events/new');
+    (await userRequest()).flush(null, { status: 401, statusText: 'Unauthorized' });
+    await navigation;
+    await fixture.whenStable();
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('h1')?.textContent).toContain('Entrar no Linkup');
+  });
+
+  it('should show who is logged in on the create event page', async () => {
+    const fixture = TestBed.createComponent(App);
+    const navigation = TestBed.inject(Router).navigateByUrl('/events/new');
+    (await userRequest()).flush({ name: 'Nelly', avatarUrl: null });
+    await navigation;
+    await fixture.whenStable();
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('h1')?.textContent).toContain('Criar evento');
+    expect(compiled.querySelector('app-logged-in-layout header')?.textContent).toContain('Nelly');
+  });
+
+  it('should open the login page when the session expires', async () => {
+    const fixture = TestBed.createComponent(App);
+    const router = TestBed.inject(Router);
+    const navigation = router.navigateByUrl('/events/new');
+    (await userRequest()).flush({ name: 'Nelly', avatarUrl: null });
+    await navigation;
+
+    TestBed.inject(HttpClient)
+      .get('/api/catalog')
+      .subscribe({ error: () => undefined });
+    TestBed.inject(HttpTestingController)
+      .expectOne('/api/catalog')
+      .flush(null, { status: 401, statusText: 'Unauthorized' });
+    await vi.waitFor(() => expect(router.url).toBe('/login?error=session-expired'));
+    await fixture.whenStable();
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('p-message')?.textContent).toContain('Sua sessão expirou.');
   });
 });

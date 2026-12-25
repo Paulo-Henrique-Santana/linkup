@@ -6,10 +6,26 @@
       <p class="text-muted-color">{{ view.facts }}</p>
     }
     @if (view.rating) {
-      <p class="flex flex-wrap items-center gap-x-1.5">
+      <p class="flex items-center gap-x-1.5">
         <i class="pi pi-star-fill text-primary" aria-hidden="true"></i>
         <span class="font-medium"><span class="sr-only">Nota </span>{{ view.rating }}/10</span>
-        <span class="text-muted-color"> ({{ view.votes }})</span>
+        <button
+          pButton
+          type="button"
+          class="-m-1.5 size-8 p-0"
+          severity="secondary"
+          variant="text"
+          size="small"
+          rounded
+          tabindex="0"
+          aria-label="Sobre a nota"
+          tooltipEvent="both"
+          tooltipPosition="top"
+          [autoHide]="false"
+          [pTooltip]="view.ratingInfo"
+        >
+          <i class="pi pi-info-circle" aria-hidden="true"></i>
+        </button>
       </p>
     }
     @if (view.tags.length) {

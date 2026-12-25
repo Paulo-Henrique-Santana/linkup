@@ -63,6 +63,12 @@ describe('ItemDetails', () => {
     );
   const tags = () =>
     Array.from(element().querySelectorAll('li')).map((tag) => tag.textContent?.trim());
+  const ratingInfoButton = () =>
+    element().querySelector<HTMLButtonElement>('[aria-label="Sobre a nota"]');
+  const ratingInfo = () => {
+    ratingInfoButton()?.focus();
+    return document.querySelector('[role=tooltip]')?.textContent;
+  };
   const links = () =>
     Array.from(element().querySelectorAll('a')).map((link) => [
       link.textContent?.trim(),
@@ -113,7 +119,8 @@ describe('ItemDetails', () => {
     });
 
     expect(status()).toBe('Detalhes carregados');
-    expect(lines()).toEqual(['2h 16min', 'Nota 8,3/10 (29.604 votos)']);
+    expect(lines()).toEqual(['2h 16min', 'Nota 8,3/10']);
+    expect(ratingInfo()).toBe('Nota da TMDB, com base em 29.604 votos de usuários');
     expect(tags()).toEqual(['Ação', 'Ficção científica']);
     expect(element().querySelector('ul')?.getAttribute('aria-label')).toBe('Gêneros');
     expect(links()).toEqual([['Ver trailer', 'https://www.youtube.com/watch?v=matrix']]);
@@ -139,7 +146,8 @@ describe('ItemDetails', () => {
       episodeCount: 1,
       seriesStatus: 'AIRING',
     });
-    expect(lines()).toEqual(['1 temporada · 1 episódio · Em exibição', 'Nota 9,0/10 (1 voto)']);
+    expect(lines()).toEqual(['1 temporada · 1 episódio · Em exibição', 'Nota 9,0/10']);
+    expect(ratingInfo()).toBe('Nota da TMDB, com base em 1 voto de usuário');
   });
 
   it.each([
@@ -168,9 +176,12 @@ describe('ItemDetails', () => {
 
     expect(lines()).toEqual([
       'Um jogador · Cooperativo · Até 4 jogadores online',
-      'Nota 7,6/10 (1.225 avaliações)',
+      'Nota 7,6/10',
       'Em português: áudio, legendas e interface',
     ]);
+    expect(ratingInfo()).toBe(
+      'Nota da IGDB, com base em 1.225 avaliações de usuários e da crítica externa',
+    );
     expect(tags()).toEqual(['Aventura', 'Indie', 'Terror']);
     expect(element().querySelector('ul')?.getAttribute('aria-label')).toBe('Gêneros e temas');
     expect(links()).toEqual([
@@ -196,7 +207,16 @@ describe('ItemDetails', () => {
   it('should use the singular for a single rating of a game', async () => {
     show(lethalCompany);
     await respondGame({ rating: 8, ratingCount: 1 });
-    expect(lines()).toEqual(['Nota 8,0/10 (1 avaliação)']);
+    expect(lines()).toEqual(['Nota 8,0/10']);
+    expect(ratingInfo()).toBe(
+      'Nota da IGDB, com base em 1 avaliação de usuário ou da crítica externa',
+    );
+  });
+
+  it('should let Safari focus the rating info on tap, so that it stays open', async () => {
+    show(matrix);
+    await respondMovie({ rating: 8, ratingCount: 10 });
+    expect(ratingInfoButton()?.getAttribute('tabindex')).toBe('0');
   });
 
   it('should leave out what is unknown', async () => {

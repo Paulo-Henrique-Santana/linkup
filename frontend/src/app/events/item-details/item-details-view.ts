@@ -10,7 +10,7 @@ import {
 export interface ItemDetailsView {
   facts: string;
   rating: string | null;
-  votes: string;
+  ratingInfo: string;
   tags: string[];
   tagsLabel: string;
   portuguese: string;
@@ -72,7 +72,7 @@ function watchView(details: CatalogWatchDetails): Omit<ItemDetailsView, 'rating'
       details.episodeCount && count(details.episodeCount, 'episódio', 'episódios'),
       details.seriesStatus && STATUS_LABELS[details.seriesStatus],
     ]),
-    votes: count(details.ratingCount, 'voto', 'votos'),
+    ratingInfo: `Nota da TMDB, com base em ${count(details.ratingCount, 'voto de usuário', 'votos de usuários')}`,
     tags: details.genres,
     tagsLabel: 'Gêneros',
     portuguese: '',
@@ -87,7 +87,11 @@ function gameView(details: CatalogGameDetails): Omit<ItemDetailsView, 'rating' |
       details.maxOnlinePlayers &&
         `Até ${COUNT_FORMAT.format(details.maxOnlinePlayers)} jogadores online`,
     ]),
-    votes: count(details.ratingCount, 'avaliação', 'avaliações'),
+    ratingInfo: `Nota da IGDB, com base em ${count(
+      details.ratingCount,
+      'avaliação de usuário ou da crítica externa',
+      'avaliações de usuários e da crítica externa',
+    )}`,
     tags: [...new Set([...details.genres, ...details.themes])],
     tagsLabel: 'Gêneros e temas',
     portuguese: LIST_FORMAT.format(

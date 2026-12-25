@@ -3,13 +3,14 @@ import { Component, computed, ElementRef, inject, input } from '@angular/core';
 import { ButtonDirective } from 'primeng/button';
 import { Skeleton } from 'primeng/skeleton';
 import { Tag } from 'primeng/tag';
+import { Tooltip } from 'primeng/tooltip';
 import { CatalogDetails } from '../catalog-details';
 import { CatalogItem } from '../catalog-item';
 import { toItemDetailsView } from './item-details-view';
 
 @Component({
   host: { class: 'block outline-none', tabindex: '-1' },
-  imports: [ButtonDirective, Skeleton, Tag],
+  imports: [ButtonDirective, Skeleton, Tag, Tooltip],
   selector: 'app-item-details',
   templateUrl: './item-details.html',
 })

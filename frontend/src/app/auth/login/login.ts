@@ -1,6 +1,6 @@
 import { Component, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { ButtonDirective } from 'primeng/button';
 import { Message } from 'primeng/message';
 import { map } from 'rxjs';
@@ -9,13 +9,25 @@ import { map } from 'rxjs';
   imports: [ButtonDirective, Message],
   selector: 'app-login',
   templateUrl: './login.html',
+  host: { '(window:pageshow)': 'recheckSession($event)' },
 })
 export class Login {
+  private readonly router = inject(Router);
+
   protected readonly discordLoginUrl = '/api/oauth2/authorization/discord';
 
   protected readonly errorMessage = toSignal(
     inject(ActivatedRoute).queryParamMap.pipe(map((params) => describeError(params.get('error')))),
   );
+
+  protected recheckSession(event: PageTransitionEvent): void {
+    if (event.persisted) {
+      this.router.navigateByUrl(this.router.url, {
+        onSameUrlNavigation: 'reload',
+        replaceUrl: true,
+      });
+    }
+  }
 }
 
 function describeError(error: string | null): string | null {

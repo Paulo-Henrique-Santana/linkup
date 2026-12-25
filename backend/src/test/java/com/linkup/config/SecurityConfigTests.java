@@ -63,12 +63,13 @@ class SecurityConfigTests {
 	}
 
 	@Test
-	void returnsToTheFrontendAfterTheLogin() {
+	void opensTheCreateEventScreenAfterTheLogin() {
 		givenAnAccessToken();
 		given(userService.loadUser(any()))
 			.willReturn(new DefaultOAuth2User(AuthorityUtils.NO_AUTHORITIES, Map.of("id", "80351110224678912"), "id"));
 
-		assertThat(finishLogin(Map.of("code", "code"))).hasStatus3xxRedirection().hasRedirectedUrl("https://linkup.test/");
+		assertThat(finishLogin(Map.of("code", "code"))).hasStatus3xxRedirection()
+			.hasRedirectedUrl("https://linkup.test/events/new");
 	}
 
 	@Test

@@ -17,11 +17,11 @@ describe('App', () => {
     expect(app).toBeTruthy();
   });
 
-  it('should open the create event page by default', async () => {
+  it('should open the login page by default', async () => {
     const fixture = TestBed.createComponent(App);
     await TestBed.inject(Router).navigateByUrl('/');
     await fixture.whenStable();
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h1')?.textContent).toContain('Criar evento');
+    expect(compiled.querySelector('h1')?.textContent).toContain('Entrar no Linkup');
   });
 });

@@ -127,6 +127,8 @@ The Angular dev server proxies `/api` to `http://localhost:8080` (`frontend/prox
 Login uses OAuth2 with [Discord](https://discord.com/developers/applications), only with the `identify` scope and a session cookie. There is no password login:
 
 - The login screen (`/login`) links to `/api/oauth2/authorization/discord`. After the login the backend redirects to `linkup.frontend-url` (`FRONTEND_URL`, by default `http://localhost:4200`), or to `/login?error` when it fails.
+- `DiscordUserService` saves the user in `app_user` on every login: the first one creates the account, and the next ones update the name and the avatar. The user is identified by the Discord ID, which is also the name of the principal (`authentication.getName()`). When the user cannot be saved, the login fails.
+- The authorization URI has `prompt=none`, so Discord asks for the authorization only on the first login. On the next ones its page still loads for a moment, but redirects by itself.
 - The redirect URI registered on Discord uses the frontend address, because of the proxy: `http://localhost:4200/api/login/oauth2/code/discord`.
 - `DISCORD_CLIENT_ID` and `DISCORD_CLIENT_SECRET` go in `backend/.env`. Keep `not-configured` while you do not have them: the app starts without the login. A blank ID stops the startup, and a blank secret only makes the login fail.
 - `SecurityConfig` still allows every route, but the CSRF protection is on: `POST`, `PUT`, `PATCH` and `DELETE` return 403 without a CSRF token (`with(csrf())` in the tests).

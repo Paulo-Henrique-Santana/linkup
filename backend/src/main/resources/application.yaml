@@ -30,7 +30,7 @@ spring:
             scope: identify
         provider:
           discord:
-            authorization-uri: https://discord.com/oauth2/authorize
+            authorization-uri: https://discord.com/oauth2/authorize?prompt=none
             token-uri: https://discord.com/api/oauth2/token
             user-info-uri: https://discord.com/api/users/@me
             user-name-attribute: id

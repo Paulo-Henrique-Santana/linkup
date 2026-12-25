@@ -116,7 +116,7 @@ Libraries:
 - **MapStruct**: entity to DTO mapping. Mappers are Spring beans (`defaultComponentModel=spring`).
 - **RestClient** and **Caffeine**: calls to the external APIs and in-memory cache of the searches.
 - **Spring Security** (OAuth2 Client): login with Discord.
-- **springdoc-openapi**: API docs at `/api/swagger-ui.html` and `/api/v3/api-docs`.
+- **springdoc-openapi**: API docs at `/api/swagger-ui.html` and `/api/v3/api-docs` (log in to the app first).
 - **Spring Boot Actuator**: health check at `/api/actuator/health`.
 - Tests: **JUnit 5**, **Mockito**, **AssertJ** and **Testcontainers** (PostgreSQL in Docker).
 
@@ -130,9 +130,11 @@ Login uses OAuth2 with [Discord](https://discord.com/developers/applications), o
 - `DiscordUserService` saves the user in `app_user` on every login: the first one creates the account, and the next ones update the name and the avatar. The user is identified by the Discord ID, which is also the name of the principal (`authentication.getName()`). When the user cannot be saved, the login fails.
 - The authorization URI has `prompt=none`, so Discord asks for the authorization only on the first login. On the next ones its page still loads for a moment, but redirects by itself.
 - The redirect URI registered on Discord uses the frontend address, because of the proxy: `http://localhost:4200/api/login/oauth2/code/discord`.
-- `DISCORD_CLIENT_ID` and `DISCORD_CLIENT_SECRET` go in `backend/.env`. Keep `not-configured` while you do not have them: the app starts without the login. A blank ID stops the startup, and a blank secret only makes the login fail.
-- `SecurityConfig` still allows every route, but the CSRF protection is on: `POST`, `PUT`, `PATCH` and `DELETE` return 403 without a CSRF token (`with(csrf())` in the tests).
-- `@WebMvcTest` tests need `@Import(SecurityConfig.class)`, otherwise Spring Security blocks every request.
+- `DISCORD_CLIENT_ID` and `DISCORD_CLIENT_SECRET` go in `backend/.env`. Keep `not-configured` while you do not have them: the app starts, but nobody can log in, so only the login screen and the health check work. A blank ID stops the startup, and a blank secret only makes the login fail.
+- Every route requires the login, except the login itself and the health check. Without a session the API returns 401 and never redirects.
+- `GET /api/users/me` returns the name and the avatar of the logged-in user. `POST /api/logout` ends the session and returns 204.
+- The CSRF protection is on: `POST`, `PUT`, `PATCH` and `DELETE` return 403 without a CSRF token (401 when there is no session either). The token is in the `XSRF-TOKEN` cookie, and Angular's `HttpClient` sends it back in a header by itself. The cookie path is `/`, not `/api`, otherwise the frontend cannot read it.
+- `@WebMvcTest` tests need `@Import(SecurityConfig.class)` and `@WithMockUser`, plus `with(csrf())` on writes.
 
 External APIs, used to search for what the group will watch or play:
 

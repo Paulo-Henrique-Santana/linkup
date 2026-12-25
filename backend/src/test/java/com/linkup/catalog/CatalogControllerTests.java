@@ -17,9 +17,12 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithAnonymousUser;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 
+@WithMockUser
 @Import(SecurityConfig.class)
 @WebMvcTest(CatalogController.class)
 class CatalogControllerTests {
@@ -134,6 +137,15 @@ class CatalogControllerTests {
 	void translatesOnlyGames() {
 		assertThat(mvc.get().uri("/catalog/MOVIE/603/translated-overview")).hasStatus(HttpStatus.NOT_FOUND);
 		verifyNoInteractions(translationService);
+	}
+
+	@WithAnonymousUser
+	@ParameterizedTest
+	@ValueSource(strings = { "/catalog?type=WATCH&query=matrix", "/catalog/MOVIE/603",
+			"/catalog/GAME/1/translated-overview" })
+	void requiresTheLogin(String uri) {
+		assertThat(mvc.get().uri(uri)).hasStatus(HttpStatus.UNAUTHORIZED);
+		verifyNoInteractions(catalogService, translationService);
 	}
 
 	@ParameterizedTest

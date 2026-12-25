@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "LinkUp API",
-    "description": "LinkUp backend routes. Run the backend locally with `./mvnw spring-boot:run` from `backend/`.",
+    "description": "LinkUp backend routes. Run the backend locally with `./mvnw spring-boot:run` from `backend/`. Every route except the health checks requires the login: log in to the app at http://localhost:4200, copy the value of the JSESSIONID cookie in the browser dev tools and save it in the `sessionId` variable of this collection.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -9,8 +9,30 @@
       "key": "baseUrl",
       "value": "http://localhost:8080/api",
       "type": "string"
+    },
+    {
+      "key": "sessionId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "csrfToken",
+      "value": "postman",
+      "type": "string"
     }
   ],
+  "auth": {
+    "type": "apikey",
+    "apikey": [
+      { "key": "key", "value": "Cookie", "type": "string" },
+      {
+        "key": "value",
+        "value": "JSESSIONID={{sessionId}}; XSRF-TOKEN={{csrfToken}}",
+        "type": "string"
+      },
+      { "key": "in", "value": "header", "type": "string" }
+    ]
+  },
   "item": [
     {
       "name": "Catalog",
@@ -163,6 +185,36 @@
               "path": ["v3", "api-docs.yaml"]
             },
             "description": "OpenAPI specification in YAML."
+          }
+        }
+      ]
+    },
+    {
+      "name": "User",
+      "item": [
+        {
+          "name": "Logged-in user",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/users/me",
+              "host": ["{{baseUrl}}"],
+              "path": ["users", "me"]
+            },
+            "description": "Name and avatar of the logged-in user. Returns 401 without a session."
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "X-XSRF-TOKEN", "value": "{{csrfToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/logout",
+              "host": ["{{baseUrl}}"],
+              "path": ["logout"]
+            },
+            "description": "Ends the session in `sessionId`, also in the browser it was copied from. The X-XSRF-TOKEN header must have the same value as the XSRF-TOKEN cookie."
           }
         }
       ]

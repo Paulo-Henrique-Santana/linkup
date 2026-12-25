@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 
+import jakarta.servlet.http.Cookie;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
@@ -13,6 +14,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.authentication.InternalAuthenticationServiceException;
 import org.springframework.security.core.authority.AuthorityUtils;
@@ -64,9 +67,7 @@ class SecurityConfigTests {
 
 	@Test
 	void opensTheCreateEventScreenAfterTheLogin() {
-		givenAnAccessToken();
-		given(userService.loadUser(any()))
-			.willReturn(new DefaultOAuth2User(AuthorityUtils.NO_AUTHORITIES, Map.of("id", "80351110224678912"), "id"));
+		givenAUser();
 
 		assertThat(finishLogin(Map.of("code", "code"))).hasStatus3xxRedirection()
 			.hasRedirectedUrl("https://linkup.test/events/new");
@@ -88,10 +89,60 @@ class SecurityConfigTests {
 	}
 
 	@Test
+	void requiresTheLoginWithoutRedirectingOrCreatingASession() {
+		MvcTestResult result = mvc.get().uri("/api/events").contextPath("/api").exchange();
+
+		assertThat(result).hasStatus(HttpStatus.UNAUTHORIZED).doesNotContainHeader(HttpHeaders.LOCATION);
+		assertThat(result.getRequest().getSession(false)).isNull();
+	}
+
+	@Test
+	void acceptsTheSessionOfTheLogin() {
+		login();
+
+		assertThat(mvc.get().uri("/api/events").contextPath("/api").session(session)).hasStatus(HttpStatus.NOT_FOUND);
+	}
+
+	@Test
+	void letsTheFrontendReadTheCsrfToken() {
+		assertThat(mvc.get().uri("/api/events").contextPath("/api")).cookies()
+			.hasPath("XSRF-TOKEN", "/")
+			.isHttpOnly("XSRF-TOKEN", false);
+	}
+
+	@Test
+	void endsTheSessionOnTheLogout() {
+		Cookie csrfToken = login();
+
+		assertThat(mvc.post()
+			.uri("/api/logout")
+			.contextPath("/api")
+			.session(session)
+			.cookie(csrfToken)
+			.header("X-XSRF-TOKEN", csrfToken.getValue())).hasStatus(HttpStatus.NO_CONTENT);
+		assertThat(session.isInvalid()).isTrue();
+	}
+
+	@Test
+	void keepsTheSessionOnALogoutWithoutTheCsrfToken() {
+		Cookie csrfToken = login();
+
+		assertThat(mvc.post().uri("/api/logout").contextPath("/api").session(session).cookie(csrfToken))
+			.hasStatus(HttpStatus.FORBIDDEN);
+		assertThat(session.isInvalid()).isFalse();
+	}
+
+	@Test
 	void logsTheReasonOfAFailedLoginInASingleLine(CapturedOutput output) {
 		finishLogin(Map.of("error", "server_error", "error_description", "first\r\nsecond"));
 
 		assertThat(output).contains("The login with Discord failed: [server_error] first second");
+	}
+
+	private void givenAUser() {
+		givenAnAccessToken();
+		given(userService.loadUser(any()))
+			.willReturn(new DefaultOAuth2User(AuthorityUtils.NO_AUTHORITIES, Map.of("id", "80351110224678912"), "id"));
 	}
 
 	private void givenAnAccessToken() {
@@ -99,6 +150,11 @@ class SecurityConfigTests {
 			.tokenType(OAuth2AccessToken.TokenType.BEARER)
 			.expiresIn(60)
 			.build());
+	}
+
+	private Cookie login() {
+		givenAUser();
+		return finishLogin(Map.of("code", "code")).getResponse().getCookie("XSRF-TOKEN");
 	}
 
 	private URI startLogin() {

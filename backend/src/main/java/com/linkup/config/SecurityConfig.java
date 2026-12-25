@@ -15,7 +15,7 @@ public class SecurityConfig {
 	SecurityFilterChain securityFilterChain(HttpSecurity http, @Value("${linkup.frontend-url}") String frontendUrl) {
 		return http.authorizeHttpRequests((requests) -> requests.anyRequest().permitAll())
 			.oauth2Login((login) -> login.loginPage(frontendUrl + "/login")
-				.defaultSuccessUrl(frontendUrl + "/", true)
+				.defaultSuccessUrl(frontendUrl + "/events/new", true)
 				.failureHandler((request, response, exception) -> {
 					log.warn("The login with Discord failed: {}", exception.getMessage().replaceAll("\\p{Cntrl}+", " "));
 					response.sendRedirect(frontendUrl + "/login?error");

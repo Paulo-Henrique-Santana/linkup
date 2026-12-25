@@ -14,6 +14,7 @@ import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.mock.web.MockHttpSession;
+import org.springframework.security.authentication.InternalAuthenticationServiceException;
 import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.security.oauth2.client.endpoint.OAuth2AccessTokenResponseClient;
 import org.springframework.security.oauth2.client.endpoint.OAuth2AuthorizationCodeGrantRequest;
@@ -62,10 +63,7 @@ class SecurityConfigTests {
 
 	@Test
 	void returnsToTheFrontendAfterTheLogin() {
-		given(tokenClient.getTokenResponse(any())).willReturn(OAuth2AccessTokenResponse.withToken("token")
-			.tokenType(OAuth2AccessToken.TokenType.BEARER)
-			.expiresIn(60)
-			.build());
+		givenAnAccessToken();
 		given(userService.loadUser(any()))
 			.willReturn(new DefaultOAuth2User(AuthorityUtils.NO_AUTHORITIES, Map.of("id", "80351110224678912"), "id"));
 
@@ -79,10 +77,26 @@ class SecurityConfigTests {
 	}
 
 	@Test
+	void returnsToTheLoginScreenWhenTheUserCannotBeSaved() {
+		givenAnAccessToken();
+		given(userService.loadUser(any())).willThrow(new InternalAuthenticationServiceException("database is down"));
+
+		assertThat(finishLogin(Map.of("code", "code"))).hasStatus3xxRedirection()
+			.hasRedirectedUrl("https://linkup.test/login?error");
+	}
+
+	@Test
 	void logsTheReasonOfAFailedLoginInASingleLine(CapturedOutput output) {
 		finishLogin(Map.of("error", "server_error", "error_description", "first\r\nsecond"));
 
 		assertThat(output).contains("The login with Discord failed: [server_error] first second");
+	}
+
+	private void givenAnAccessToken() {
+		given(tokenClient.getTokenResponse(any())).willReturn(OAuth2AccessTokenResponse.withToken("token")
+			.tokenType(OAuth2AccessToken.TokenType.BEARER)
+			.expiresIn(60)
+			.build());
 	}
 
 	private URI startLogin() {

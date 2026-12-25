@@ -66,7 +66,8 @@ class CatalogTranslationServiceTests {
 
 	@Test
 	void translatesAgainWhenTheOverviewChanges() {
-		given(catalogService.findDetails(CatalogItemKind.GAME, 1)).willReturn(gameWith("Old."), gameWith("New."));
+		given(catalogService.findDetails(CatalogItemKind.GAME, 1)).willReturn(gameWith("Old."))
+			.willReturn(gameWith("New."));
 		given(translator.translate("Old.")).willReturn("Antiga.");
 		given(translator.translate("New.")).willReturn("Nova.");
 

@@ -11,9 +11,12 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
+import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserRequest;
+import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserService;
 import org.springframework.security.oauth2.client.userinfo.DefaultOAuth2UserService;
 import org.springframework.security.oauth2.client.userinfo.OAuth2UserRequest;
 import org.springframework.security.oauth2.client.userinfo.OAuth2UserService;
+import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.test.web.servlet.client.RestTestClient;
 
@@ -33,9 +36,11 @@ class LinkupApplicationTests {
 	}
 
 	@Test
-	void replacesTheDefaultUserServiceOfTheLogin(
-			@Autowired OAuth2UserService<OAuth2UserRequest, OAuth2User> userService) {
-		assertThat(userService).isNotExactlyInstanceOf(DefaultOAuth2UserService.class);
+	void replacesTheDefaultUserServicesOfTheLogin(
+			@Autowired OAuth2UserService<OAuth2UserRequest, OAuth2User> discordUserService,
+			@Autowired OAuth2UserService<OidcUserRequest, OidcUser> googleUserService) {
+		assertThat(discordUserService).isNotExactlyInstanceOf(DefaultOAuth2UserService.class);
+		assertThat(googleUserService).isNotExactlyInstanceOf(OidcUserService.class);
 	}
 
 	@ParameterizedTest

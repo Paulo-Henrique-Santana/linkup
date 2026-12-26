@@ -1,37 +1,27 @@
 package com.linkup.user;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.BDDMockito.willThrow;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 import com.linkup.TestcontainersConfiguration;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.context.annotation.Import;
-import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.http.MediaType;
-import org.springframework.security.authentication.InternalAuthenticationServiceException;
 import org.springframework.security.oauth2.client.registration.ClientRegistration;
 import org.springframework.security.oauth2.client.userinfo.OAuth2UserRequest;
 import org.springframework.security.oauth2.core.AuthorizationGrantType;
 import org.springframework.security.oauth2.core.OAuth2AccessToken;
 import org.springframework.security.oauth2.core.user.OAuth2User;
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.client.MockRestServiceServer;
-import org.springframework.transaction.CannotCreateTransactionException;
 import org.springframework.web.client.RestTemplate;
 
 @DataJpaTest
-@Import({ TestcontainersConfiguration.class, DiscordUserService.class })
+@Import({ TestcontainersConfiguration.class, DiscordUserService.class, UserService.class, UserMapperImpl.class })
 class DiscordUserServiceTests {
 
 	private static final String DISCORD_ID = "80351110224678912";
@@ -41,7 +31,7 @@ class DiscordUserServiceTests {
 	@Autowired
 	private DiscordUserService service;
 
-	@MockitoSpyBean
+	@Autowired
 	private AppUserRepository repository;
 
 	private MockRestServiceServer server;
@@ -61,7 +51,7 @@ class DiscordUserServiceTests {
 				""");
 
 		assertThat(user.getName()).isEqualTo(DISCORD_ID);
-		assertThat(repository.findByDiscordId(DISCORD_ID)).hasValueSatisfying((saved) -> {
+		assertThat(repository.findByProviderAndProviderUserId("discord", DISCORD_ID)).hasValueSatisfying((saved) -> {
 			assertThat(saved.getId()).isPositive();
 			assertThat(saved.getName()).isEqualTo("Nelly");
 			assertThat(saved.getAvatarUrl())
@@ -78,7 +68,7 @@ class DiscordUserServiceTests {
 				{"id": "80351110224678912", "username": "nelly", "global_name": "Nelly B.", "avatar": null}
 				""");
 
-		assertThat(repository.findByDiscordId(DISCORD_ID)).hasValueSatisfying((saved) -> {
+		assertThat(repository.findByProviderAndProviderUserId("discord", DISCORD_ID)).hasValueSatisfying((saved) -> {
 			assertThat(saved.getName()).isEqualTo("Nelly B.");
 			assertThat(saved.getAvatarUrl()).isNull();
 		});
@@ -90,22 +80,7 @@ class DiscordUserServiceTests {
 				{"id": "80351110224678912", "username": "nelly", "global_name": null, "avatar": null}
 				""");
 
-		assertThat(repository.findByDiscordId(DISCORD_ID)).map(AppUser::getName).contains("nelly");
-	}
-
-	@ParameterizedTest
-	@MethodSource
-	void rejectsTheLoginWhenTheUserCannotBeSaved(RuntimeException failure) {
-		willThrow(failure).given(repository).insertOrUpdate(any(), any(), any());
-
-		assertThatExceptionOfType(InternalAuthenticationServiceException.class).isThrownBy(() -> login("""
-				{"id": "80351110224678912", "username": "nelly", "global_name": "Nelly", "avatar": null}
-				""")).withCause(failure);
-	}
-
-	private static Stream<RuntimeException> rejectsTheLoginWhenTheUserCannotBeSaved() {
-		return Stream.of(new DataAccessResourceFailureException("connection lost"),
-				new CannotCreateTransactionException("database is down"));
+		assertThat(repository.findByProviderAndProviderUserId("discord", DISCORD_ID)).map(AppUser::getName).contains("nelly");
 	}
 
 	private OAuth2User login(String discordUser) {

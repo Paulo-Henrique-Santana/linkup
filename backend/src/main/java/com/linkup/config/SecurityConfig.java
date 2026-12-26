@@ -29,7 +29,8 @@ public class SecurityConfig {
 			.csrf((csrf) -> csrf.spa().csrfTokenRepository(csrfTokenRepository()))
 			.oauth2Login((login) -> login.defaultSuccessUrl(frontendUrl + "/events/new", true)
 				.failureHandler((request, response, exception) -> {
-					log.warn("The login with Discord failed: {}", exception.getMessage().replaceAll("\\p{Cntrl}+", " "));
+					log.warn("The login at {} failed: {}", request.getRequestURI(),
+							exception.getMessage().replaceAll("\\p{Cntrl}+", " "));
 					response.sendRedirect(frontendUrl + "/login?error");
 				}))
 			.logout((logout) -> logout

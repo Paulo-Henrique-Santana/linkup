@@ -10,11 +10,24 @@ describe('LoggedInLayout', () => {
   let navigate: ReturnType<typeof vi.spyOn>;
 
   const element = () => fixture.nativeElement as HTMLElement;
-  const button = () => element().querySelector('button')!;
+  const menuButton = () => element().querySelector<HTMLElement>('button[aria-haspopup="menu"]')!;
+  const menu = () => document.querySelector('.p-menu');
+  const logoutItem = () => menu()!.querySelector<HTMLElement>('[role="menuitem"]')!;
 
   const logIn = async (avatarUrl: string | null) => {
     TestBed.inject(Auth).loadUser().subscribe();
     http.expectOne('/api/users/me').flush({ name: 'Nelly', avatarUrl });
+    await fixture.whenStable();
+  };
+
+  const openMenu = async () => {
+    menuButton().click();
+    await fixture.whenStable();
+  };
+
+  const logOut = async () => {
+    await openMenu();
+    logoutItem().querySelector('a')!.click();
     await fixture.whenStable();
   };
 
@@ -27,45 +40,100 @@ describe('LoggedInLayout', () => {
     navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
   });
 
-  it('should show the name and the avatar of the user', async () => {
+  it('should show the avatar of the user', async () => {
     await logIn('https://avatar/nelly.png');
 
-    expect(element().textContent).toContain('Nelly');
-    expect(element().querySelector('img')?.getAttribute('src')).toBe('https://avatar/nelly.png');
+    expect(menuButton().textContent).toContain('Conta de Nelly');
+    expect(menuButton().querySelector('img')?.getAttribute('src')).toBe('https://avatar/nelly.png');
   });
 
   it('should show an icon for a user without an avatar', async () => {
     await logIn(null);
 
     expect(element().querySelector('img')).toBeNull();
-    expect(element().querySelector('p-avatar .pi-user')).not.toBeNull();
+    expect(menuButton().querySelector('p-avatar .pi-user')).not.toBeNull();
+  });
+
+  it('should link the brand to the create event screen', async () => {
+    await logIn(null);
+
+    const brand = element().querySelector('header a')!;
+    expect(brand.textContent?.trim()).toBe('Linkup');
+    expect(brand.getAttribute('href')).toBe('/events/new');
+  });
+
+  it('should show the name and the logout only in the menu', async () => {
+    await logIn(null);
+    expect(menu()).toBeNull();
+    expect(menuButton().getAttribute('aria-expanded')).toBe('false');
+    expect(menuButton().textContent?.trim()).toBe('Conta de Nelly');
+    expect(element().textContent).not.toContain('Sair');
+
+    await openMenu();
+
+    expect(menuButton().getAttribute('aria-expanded')).toBe('true');
+    expect(menu()?.textContent).toContain('Nelly');
+    expect(logoutItem().textContent?.trim()).toBe('Sair');
+  });
+
+  it.each(['scroll', 'orientationchange'])('should close the menu on %s', async (event) => {
+    await logIn(null);
+    await openMenu();
+
+    window.dispatchEvent(new Event(event));
+    await fixture.whenStable();
+
+    expect(menuButton().getAttribute('aria-expanded')).toBe('false');
   });
 
   it('should open the login screen after the logout', async () => {
     await logIn(null);
 
-    button().click();
-    await fixture.whenStable();
-    expect(button().disabled).toBe(true);
-
+    await logOut();
     http
       .expectOne({ method: 'POST', url: '/api/logout' })
       .flush(null, { status: 204, statusText: 'No Content' });
+
     expect(TestBed.inject(Auth).user()).toBeNull();
     expect(navigate).toHaveBeenCalledExactlyOnceWith('/login');
+  });
+
+  it('should not log out again while the logout is in progress', async () => {
+    await logIn(null);
+
+    await logOut();
+    await logOut();
+
+    expect(logoutItem().getAttribute('aria-disabled')).toBe('true');
+    http.expectOne('/api/logout');
   });
 
   it('should show an error and allow another attempt when the logout fails', async () => {
     await logIn(null);
 
-    button().click();
+    await logOut();
     http.expectOne('/api/logout').flush(null, { status: 500, statusText: 'Server Error' });
     await fixture.whenStable();
 
     expect(element().querySelector('p-message')?.textContent).toContain(
       'Não foi possível sair. Tente de novo.',
     );
-    expect(button().disabled).toBe(false);
     expect(navigate).not.toHaveBeenCalled();
+
+    await logOut();
+    expect(element().querySelector('p-message')).toBeNull();
+    http.expectOne('/api/logout');
+  });
+
+  it('should close the logout error', async () => {
+    await logIn(null);
+    await logOut();
+    http.expectOne('/api/logout').flush(null, { status: 500, statusText: 'Server Error' });
+    await fixture.whenStable();
+
+    element().querySelector<HTMLElement>('p-message button')!.click();
+    await fixture.whenStable();
+
+    expect(element().querySelector('p-message')).toBeNull();
   });
 });

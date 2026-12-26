@@ -16,12 +16,16 @@ describe('Login', () => {
     });
   });
 
-  it('should offer only the login with Discord', async () => {
+  it('should offer only the logins with Discord and Google', async () => {
     const element = await open('/login');
     const actions = Array.from(element.querySelectorAll('a, button, input'));
 
-    expect(actions.map((action) => action.textContent?.trim())).toEqual(['Entrar com Discord']);
-    expect(actions[0].getAttribute('href')).toBe('/api/oauth2/authorization/discord');
+    expect(
+      actions.map((action) => [action.textContent?.trim(), action.getAttribute('href')]),
+    ).toEqual([
+      ['Entrar com Discord', '/api/oauth2/authorization/discord'],
+      ['Entrar com Google', '/api/oauth2/authorization/google'],
+    ]);
   });
 
   it('should not show an error before a login attempt', async () => {
@@ -31,7 +35,7 @@ describe('Login', () => {
   });
 
   it.each([
-    ['/login?error', 'Não foi possível entrar com o Discord. Tente de novo.'],
+    ['/login?error', 'Não foi possível entrar. Tente de novo.'],
     ['/login?error=session-expired', 'Sua sessão expirou. Entre de novo.'],
     [
       '/login?error=unavailable',

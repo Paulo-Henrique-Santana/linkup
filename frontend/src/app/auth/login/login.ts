@@ -15,6 +15,7 @@ export class Login {
   private readonly router = inject(Router);
 
   protected readonly discordLoginUrl = '/api/oauth2/authorization/discord';
+  protected readonly googleLoginUrl = '/api/oauth2/authorization/google';
 
   protected readonly errorMessage = toSignal(
     inject(ActivatedRoute).queryParamMap.pipe(map((params) => describeError(params.get('error')))),
@@ -39,6 +40,6 @@ function describeError(error: string | null): string | null {
     case 'unavailable':
       return 'Não foi possível acessar o Linkup agora. Tente de novo em instantes.';
     default:
-      return 'Não foi possível entrar com o Discord. Tente de novo.';
+      return 'Não foi possível entrar. Tente de novo.';
   }
 }

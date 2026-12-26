@@ -19,4 +19,9 @@ interface CatalogTranslationRepository extends Repository<CatalogTranslation, St
 			""")
 	void insertIfAbsent(String sourceHash, String translatedText);
 
+	@Modifying
+	@Transactional
+	@Query(nativeQuery = true, value = "delete from catalog_translation where created_at < now() - interval '5 months'")
+	void deleteExpired();
+
 }

@@ -34,7 +34,7 @@ class CatalogServiceTests {
 
 	@Test
 	void searchesOnlyTheSourceOfTheEventType() {
-		CatalogItem item = new CatalogItem(CatalogItemKind.GAME, 1, "Zelda", null, null, null);
+		CatalogItem item = new CatalogItem(CatalogItemKind.GAME, 1, "Zelda", null, null, false, null);
 		given(playSource.isConfigured()).willReturn(true);
 		given(playSource.search("zelda")).willReturn(List.of(item));
 
@@ -73,8 +73,8 @@ class CatalogServiceTests {
 
 	@Test
 	void keepsTheSearchesOfEachTypeApart() {
-		CatalogItem movie = new CatalogItem(CatalogItemKind.MOVIE, 1, "Tomb Raider", 2018, null, null);
-		CatalogItem game = new CatalogItem(CatalogItemKind.GAME, 1, "Tomb Raider", 2013, null, null);
+		CatalogItem movie = new CatalogItem(CatalogItemKind.MOVIE, 1, "Tomb Raider", 2018, null, false, null);
+		CatalogItem game = new CatalogItem(CatalogItemKind.GAME, 1, "Tomb Raider", 2013, null, false, null);
 		given(watchSource.isConfigured()).willReturn(true);
 		given(playSource.isConfigured()).willReturn(true);
 		given(watchSource.search("tomb raider")).willReturn(List.of(movie));
@@ -120,7 +120,7 @@ class CatalogServiceTests {
 	}
 
 	private static CatalogDetails details(Integer runtimeMinutes) {
-		return new CatalogWatchDetails(8.3, 100, List.of("Ação"), runtimeMinutes, null, null, null, null);
+		return new CatalogWatchDetails(null, 8.3, 100, List.of("Ação"), runtimeMinutes, null, null, null, null);
 	}
 
 	@Test

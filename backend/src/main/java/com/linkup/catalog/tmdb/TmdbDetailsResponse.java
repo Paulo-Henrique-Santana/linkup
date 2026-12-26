@@ -7,8 +7,8 @@ import tools.jackson.databind.PropertyNamingStrategies.SnakeCaseStrategy;
 import tools.jackson.databind.annotation.JsonNaming;
 
 @JsonNaming(SnakeCaseStrategy.class)
-record TmdbDetailsResponse(Double voteAverage, Integer voteCount, List<Genre> genres, Integer runtime,
-		Integer numberOfSeasons, Integer numberOfEpisodes, String status, Videos videos) {
+record TmdbDetailsResponse(String overview, Double voteAverage, Integer voteCount, List<Genre> genres, Integer runtime,
+		Integer numberOfSeasons, Integer numberOfEpisodes, String status, Videos videos, Translations translations) {
 
 	record Genre(long id, String name) {
 	}
@@ -19,6 +19,16 @@ record TmdbDetailsResponse(Double voteAverage, Integer voteCount, List<Genre> ge
 	@JsonNaming(SnakeCaseStrategy.class)
 	record Video(@JsonProperty("iso_639_1") String language, String site, String type, String key, Boolean official,
 			Instant publishedAt) {
+	}
+
+	record Translations(List<Translation> translations) {
+	}
+
+	record Translation(@JsonProperty("iso_639_1") String language, @JsonProperty("iso_3166_1") String country,
+			TranslatedData data) {
+	}
+
+	record TranslatedData(String overview) {
 	}
 
 }

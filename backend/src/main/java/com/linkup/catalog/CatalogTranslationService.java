@@ -20,15 +20,15 @@ class CatalogTranslationService {
 
 	private final CatalogTranslationRepository repository;
 
-	Optional<CatalogTranslatedOverview> translateGameOverview(long externalId) {
-		return catalogService.findDetails(CatalogItemKind.GAME, externalId)
-			.map(CatalogGameDetails.class::cast)
-			.map(CatalogGameDetails::overview)
+	Optional<CatalogTranslatedOverview> translateOverview(CatalogItemKind kind, long externalId) {
+		return catalogService.findDetails(kind, externalId)
+			.map(CatalogDetails::overviewToTranslate)
 			.filter(StringUtils::hasText)
 			.map((overview) -> new CatalogTranslatedOverview(translate(overview)));
 	}
 
 	private String translate(String text) {
+		repository.deleteExpired();
 		String sourceHash = hash(text);
 		return repository.findById(sourceHash).map(CatalogTranslation::getTranslatedText).orElseGet(() -> {
 			String translatedText = requestTranslation(text);

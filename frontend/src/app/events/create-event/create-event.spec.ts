@@ -105,6 +105,7 @@ describe('CreateEvent', () => {
             title: 'Matrix',
             releaseYear: 1999,
             overview: null,
+            overviewInEnglish: false,
             imageUrl: null,
           },
         ]);

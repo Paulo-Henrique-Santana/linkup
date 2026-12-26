@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -39,7 +40,8 @@ class CatalogControllerTests {
 	@Test
 	void returnsTheItemsFound() {
 		given(catalogService.search(EventType.WATCH, "matrix")).willReturn(List.of(
-				new CatalogItem(CatalogItemKind.MOVIE, 603, "Matrix", 1999, "Um hacker.", "https://image/matrix.jpg")));
+				new CatalogItem(CatalogItemKind.MOVIE, 603, "Matrix", 1999, "Um hacker.", false,
+						"https://image/matrix.jpg")));
 
 		assertThat(mvc.get().uri("/catalog").param("type", "WATCH").param("query", "matrix")).hasStatusOk()
 			.bodyJson()
@@ -50,6 +52,7 @@ class CatalogControllerTests {
 						"title": "Matrix",
 						"releaseYear": 1999,
 						"overview": "Um hacker.",
+						"overviewInEnglish": false,
 						"imageUrl": "https://image/matrix.jpg"
 					}]
 					""");
@@ -58,11 +61,12 @@ class CatalogControllerTests {
 	@Test
 	void returnsTheDetailsOfASeries() {
 		given(catalogService.findDetails(CatalogItemKind.SERIES, 1396))
-			.willReturn(Optional.of(new CatalogWatchDetails(8.9, 19389, List.of("Drama", "Crime"), null, 5, 62,
-					CatalogSeriesStatus.ENDED, "https://video/trailer")));
+			.willReturn(Optional.of(new CatalogWatchDetails("A chemistry teacher.", 8.9, 19389,
+					List.of("Drama", "Crime"), null, 5, 62, CatalogSeriesStatus.ENDED, "https://video/trailer")));
 
 		assertThat(mvc.get().uri("/catalog/SERIES/1396")).hasStatusOk().bodyJson().isStrictlyEqualTo("""
 				{
+					"overviewToTranslate": "A chemistry teacher.",
 					"rating": 8.9,
 					"ratingCount": 19389,
 					"genres": ["Drama", "Crime"],
@@ -84,7 +88,7 @@ class CatalogControllerTests {
 
 		assertThat(mvc.get().uri("/catalog/GAME/212089")).hasStatusOk().bodyJson().isStrictlyEqualTo("""
 				{
-					"overview": "A co-op horror.",
+					"overviewToTranslate": "A co-op horror.",
 					"rating": 7.6,
 					"ratingCount": 225,
 					"genres": ["Aventura"],
@@ -106,19 +110,20 @@ class CatalogControllerTests {
 			.hasContentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON);
 	}
 
-	@Test
-	void returnsTheTranslatedOverviewOfAGame() {
-		given(translationService.translateGameOverview(212089))
+	@ParameterizedTest
+	@EnumSource
+	void returnsTheTranslatedOverview(CatalogItemKind kind) {
+		given(translationService.translateOverview(kind, 212089))
 			.willReturn(Optional.of(new CatalogTranslatedOverview("Um terror cooperativo.")));
 
-		assertThat(mvc.get().uri("/catalog/GAME/212089/translated-overview")).hasStatusOk()
+		assertThat(mvc.get().uri("/catalog/{kind}/212089/translated-overview", kind)).hasStatusOk()
 			.bodyJson()
 			.isStrictlyEqualTo("{\"overview\": \"Um terror cooperativo.\"}");
 	}
 
 	@Test
-	void reportsAGameWithoutAnOverviewToTranslate() {
-		given(translationService.translateGameOverview(1)).willReturn(Optional.empty());
+	void reportsAnItemWithoutAnOverviewToTranslate() {
+		given(translationService.translateOverview(CatalogItemKind.GAME, 1)).willReturn(Optional.empty());
 
 		assertThat(mvc.get().uri("/catalog/GAME/1/translated-overview")).hasStatus(HttpStatus.NOT_FOUND)
 			.hasContentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON);
@@ -126,17 +131,12 @@ class CatalogControllerTests {
 
 	@Test
 	void reportsAFailedTranslationAsUnavailable() {
-		given(translationService.translateGameOverview(1)).willThrow(new CatalogUnavailableException("secret detail"));
+		given(translationService.translateOverview(CatalogItemKind.GAME, 1))
+			.willThrow(new CatalogUnavailableException("secret detail"));
 
 		assertThat(mvc.get().uri("/catalog/GAME/1/translated-overview")).hasStatus(HttpStatus.SERVICE_UNAVAILABLE)
 			.bodyText()
 			.doesNotContain("secret detail");
-	}
-
-	@Test
-	void translatesOnlyGames() {
-		assertThat(mvc.get().uri("/catalog/MOVIE/603/translated-overview")).hasStatus(HttpStatus.NOT_FOUND);
-		verifyNoInteractions(translationService);
 	}
 
 	@WithAnonymousUser
@@ -151,7 +151,7 @@ class CatalogControllerTests {
 	@ParameterizedTest
 	@ValueSource(strings = { "/catalog", "/catalog?type=WATCH", "/catalog?query=matrix", "/catalog?type=WATCH&query= ",
 			"/catalog?type=READ&query=matrix", "/catalog/BOOK/1", "/catalog/MOVIE/0", "/catalog/MOVIE/matrix",
-			"/catalog/GAME/0/translated-overview" })
+			"/catalog/GAME/0/translated-overview", "/catalog/BOOK/1/translated-overview" })
 	void rejectsInvalidParameters(String uri) {
 		assertThat(mvc.get().uri(uri)).hasStatus(HttpStatus.BAD_REQUEST)
 			.hasContentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON);

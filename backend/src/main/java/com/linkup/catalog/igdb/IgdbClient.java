@@ -162,7 +162,8 @@ class IgdbClient implements CatalogSource {
 	private static CatalogItem toItem(IgdbGame game) {
 		return new CatalogItem(CatalogItemKind.GAME, game.id(), game.name(),
 				game.firstReleaseDate() == null ? null : game.firstReleaseDate().atZone(ZoneOffset.UTC).getYear(),
-				game.summary(), game.cover() == null ? null : IMAGE_URL.formatted(game.cover().imageId()));
+				game.summary(), StringUtils.hasText(game.summary()),
+				game.cover() == null ? null : IMAGE_URL.formatted(game.cover().imageId()));
 	}
 
 }

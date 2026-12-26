@@ -145,10 +145,11 @@ External APIs, used to search for what the group will watch or play:
 | `WATCH` | [TMDB](https://developer.themoviedb.org/docs/getting-started) | Movies, series and anime. Request `language=pt-BR`; there is no language fallback, so request `en-US` when the overview is empty. The video filter needs the full code (`pt-BR`; `pt` returns only videos from Portugal), and some series genres have no translation. About 40 requests per second. Refresh stored data within 6 months (IDs can be kept). |
 | `PLAY` | [IGDB](https://api-docs.igdb.com/) | Games. Text is in English only. OAuth client credentials from Twitch. 4 requests per second and up to 8 open requests. `search` matches whole words and alternative names only, so a second request matches the start of the words in `slug` and `name`. |
 
-The overviews of games are translated to pt-BR with [Azure AI Translator](https://learn.microsoft.com/en-us/azure/ai-services/translator/text-translation/2026-06-06/translate-api), on the free F0 tier (2 million characters per month):
+The overviews that exist only in English (all the games, and the movies and series without a pt-BR overview on TMDB) are translated to pt-BR with [Azure AI Translator](https://learn.microsoft.com/en-us/azure/ai-services/translator/text-translation/2026-06-06/translate-api), on the free F0 tier (2 million characters per month):
 
-- `/api/catalog/GAME/{id}/translated-overview` translates only the selected game. It reads the text from IGDB by ID and never accepts text from the client, so it cannot be used as an open translator.
-- Each text is translated once and saved in `catalog_translation`, identified by the hash of the original text. A changed overview is translated again.
+- The search marks these items with `overviewInEnglish`, and the frontend asks for the translation only of the selected one.
+- `/api/catalog/{kind}/{id}/translated-overview` reads the text from TMDB or IGDB by ID and never accepts text from the client, so it cannot be used as an open translator. It returns 404 when there is nothing to translate, such as a movie with a pt-BR overview.
+- Each text is translated once and saved in `catalog_translation`, identified by the hash of the original text. A changed overview is translated again. Every translation request first deletes the translations older than 5 months, because TMDB does not allow keeping its data for more than 6. There is no scheduled cleanup.
 - When the translation fails (no key, used quota, timeout), nothing is saved and the frontend shows the original text in English.
 
 Rules for all external APIs:

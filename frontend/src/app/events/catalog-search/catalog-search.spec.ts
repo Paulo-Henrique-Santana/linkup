@@ -11,7 +11,18 @@ const matrix: CatalogItem = {
   title: 'Matrix',
   releaseYear: 1999,
   overview: 'Um hacker descobre a verdade.',
+  overviewInEnglish: false,
   imageUrl: 'https://image.tmdb.org/t/p/w185/matrix.jpg',
+};
+
+const tacoma: CatalogItem = {
+  kind: 'SERIES',
+  externalId: 86831,
+  title: 'Tacoma FD',
+  releaseYear: 2019,
+  overview: 'A firehouse in a rainy city.',
+  overviewInEnglish: true,
+  imageUrl: null,
 };
 
 const matrixDetails: CatalogWatchDetails = {
@@ -31,6 +42,7 @@ const zelda: CatalogItem = {
   title: 'Zelda',
   releaseYear: 2017,
   overview: null,
+  overviewInEnglish: false,
   imageUrl: null,
 };
 
@@ -40,6 +52,7 @@ const valorant: CatalogItem = {
   title: 'Valorant',
   releaseYear: 2020,
   overview: 'A tactical shooter.',
+  overviewInEnglish: true,
   imageUrl: null,
 };
 
@@ -61,6 +74,7 @@ const unknownSeries: CatalogItem = {
   title: 'Matrix: a série',
   releaseYear: null,
   overview: null,
+  overviewInEnglish: false,
   imageUrl: null,
 };
 
@@ -343,6 +357,21 @@ describe('CatalogSearch', () => {
     expect(button('Ver mais')).toBeDefined();
     expect(element().textContent).toContain('Traduzido automaticamente');
     expect(statuses()).toEqual(['Detalhes carregados', 'Descrição traduzida']);
+  });
+
+  it('should translate the overview of a series only available in English', async () => {
+    await typeQuery('tacoma');
+    await respond('/api/catalog?type=WATCH&query=tacoma', [tacoma]);
+    options()[0].click();
+    await settle();
+    http.expectOne('/api/catalog/SERIES/86831').flush(matrixDetails);
+    http
+      .expectOne('/api/catalog/SERIES/86831/translated-overview')
+      .flush({ overview: 'Um quartel de bombeiros em uma cidade chuvosa.' });
+    await settle();
+
+    expect(overview().textContent?.trim()).toBe('Um quartel de bombeiros em uma cidade chuvosa.');
+    expect(element().textContent).toContain('Traduzido automaticamente');
   });
 
   it('should show the original overview when the translation fails', async () => {

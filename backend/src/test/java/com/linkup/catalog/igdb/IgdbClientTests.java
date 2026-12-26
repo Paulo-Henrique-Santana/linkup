@@ -90,9 +90,9 @@ class IgdbClientTests {
 			.andRespond(withGames());
 
 		assertThat(client.search("pokémon")).containsExactly(
-				new CatalogItem(CatalogItemKind.GAME, 1942, "The Witcher 3", 2015, "Geralt.",
+				new CatalogItem(CatalogItemKind.GAME, 1942, "The Witcher 3", 2015, "Geralt.", true,
 						"https://images.igdb.com/igdb/image/upload/t_cover_small_2x/co1wyy.jpg"),
-				new CatalogItem(CatalogItemKind.GAME, 7, "Unreleased", null, null, null));
+				new CatalogItem(CatalogItemKind.GAME, 7, "Unreleased", null, null, false, null));
 	}
 
 	@Test

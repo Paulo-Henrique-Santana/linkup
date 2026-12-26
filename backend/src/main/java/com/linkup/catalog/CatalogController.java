@@ -34,9 +34,10 @@ class CatalogController {
 			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
 	}
 
-	@GetMapping("/GAME/{externalId}/translated-overview")
-	CatalogTranslatedOverview translateGameOverview(@PathVariable @Positive long externalId) {
-		return translationService.translateGameOverview(externalId)
+	@GetMapping("/{kind}/{externalId}/translated-overview")
+	CatalogTranslatedOverview translateOverview(@PathVariable CatalogItemKind kind,
+			@PathVariable @Positive long externalId) {
+		return translationService.translateOverview(kind, externalId)
 			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
 	}
 

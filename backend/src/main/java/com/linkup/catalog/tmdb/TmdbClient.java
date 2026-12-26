@@ -7,6 +7,7 @@ import com.linkup.catalog.CatalogSeriesStatus;
 import com.linkup.catalog.CatalogSource;
 import com.linkup.catalog.CatalogWatchDetails;
 import com.linkup.catalog.tmdb.TmdbDetailsResponse.Genre;
+import com.linkup.catalog.tmdb.TmdbDetailsResponse.Translations;
 import com.linkup.catalog.tmdb.TmdbDetailsResponse.Video;
 import com.linkup.catalog.tmdb.TmdbDetailsResponse.Videos;
 import com.linkup.catalog.tmdb.TmdbSearchResponse.Result;
@@ -79,7 +80,7 @@ class TmdbClient implements CatalogSource {
 	public Optional<CatalogDetails> findDetails(CatalogItemKind kind, long externalId) {
 		try {
 			TmdbDetailsResponse response = restClient.get()
-				.uri("/{type}/{id}?language=pt-BR&append_to_response=videos&include_video_language=pt-BR,en-US",
+				.uri("/{type}/{id}?language=pt-BR&append_to_response=videos,translations&include_video_language=pt-BR,en-US",
 						kind == CatalogItemKind.MOVIE ? MOVIE : TV, externalId)
 				.retrieve()
 				.body(TmdbDetailsResponse.class);
@@ -116,18 +117,34 @@ class TmdbClient implements CatalogSource {
 	private static CatalogItem toItem(Result result, Map<String, String> fallbackOverviews) {
 		boolean movie = MOVIE.equals(result.mediaType());
 		LocalDate date = movie ? result.releaseDate() : result.firstAirDate();
+		String fallbackOverview = hasOverview(result) ? null : fallbackOverviews.get(key(result));
 		return new CatalogItem(movie ? CatalogItemKind.MOVIE : CatalogItemKind.SERIES, result.id(),
 				movie ? result.title() : result.name(), date == null ? null : date.getYear(),
-				hasOverview(result) ? result.overview() : fallbackOverviews.get(key(result)),
+				hasOverview(result) ? result.overview() : fallbackOverview, fallbackOverview != null,
 				result.posterPath() == null ? null : IMAGE_BASE_URL + result.posterPath());
 	}
 
 	private static CatalogDetails toDetails(CatalogItemKind kind, TmdbDetailsResponse response) {
 		Integer ratingCount = positiveOrNull(response.voteCount());
-		return new CatalogWatchDetails(ratingCount == null ? null : response.voteAverage(),
-				ratingCount == null ? 0 : ratingCount, genres(response.genres()), positiveOrNull(response.runtime()),
+		return new CatalogWatchDetails(
+				StringUtils.hasText(response.overview()) ? null : englishOverview(response.translations()),
+				ratingCount == null ? null : response.voteAverage(), ratingCount == null ? 0 : ratingCount,
+				genres(response.genres()), positiveOrNull(response.runtime()),
 				positiveOrNull(response.numberOfSeasons()), positiveOrNull(response.numberOfEpisodes()),
 				kind == CatalogItemKind.SERIES ? seriesStatus(response.status()) : null, trailerUrl(response.videos()));
+	}
+
+	private static String englishOverview(Translations translations) {
+		if (translations == null || translations.translations() == null) {
+			return null;
+		}
+		return translations.translations()
+			.stream()
+			.filter((translation) -> "en".equals(translation.language()) && "US".equals(translation.country()))
+			.map((translation) -> translation.data().overview())
+			.filter(StringUtils::hasText)
+			.findFirst()
+			.orElse(null);
 	}
 
 	private static List<String> genres(List<Genre> genres) {

@@ -11,6 +11,7 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withUnauthorizedRequest;
 
+import com.linkup.catalog.CatalogDetails;
 import com.linkup.catalog.CatalogItem;
 import com.linkup.catalog.CatalogItemKind;
 import com.linkup.catalog.CatalogSeriesStatus;
@@ -35,7 +36,7 @@ class TmdbClientTests {
 
 	private static final String SEARCH_URL = "https://api.themoviedb.org/3/search/multi?query=%s&language=%s&include_adult=false";
 
-	private static final String DETAILS_URL = "https://api.themoviedb.org/3/%s?language=pt-BR&append_to_response=videos&include_video_language=pt-BR,en-US";
+	private static final String DETAILS_URL = "https://api.themoviedb.org/3/%s?language=pt-BR&append_to_response=videos,translations&include_video_language=pt-BR,en-US";
 
 	@Autowired
 	private TmdbClient client;
@@ -64,9 +65,9 @@ class TmdbClientTests {
 					""", MediaType.APPLICATION_JSON));
 
 		assertThat(client.search("star wars")).containsExactly(
-				new CatalogItem(CatalogItemKind.MOVIE, 11, "Guerra nas Estrelas", 1977, "Luke.",
+				new CatalogItem(CatalogItemKind.MOVIE, 11, "Guerra nas Estrelas", 1977, "Luke.", false,
 						"https://image.tmdb.org/t/p/w185/movie.jpg"),
-				new CatalogItem(CatalogItemKind.SERIES, 11, "Andor", null, "Cassian.", null));
+				new CatalogItem(CatalogItemKind.SERIES, 11, "Andor", null, "Cassian.", false, null));
 	}
 
 	@Test
@@ -86,10 +87,11 @@ class TmdbClientTests {
 				]}
 				""", MediaType.APPLICATION_JSON));
 
-		assertThat(client.search("dark")).extracting(CatalogItem::title, CatalogItem::overview)
-			.containsExactly(tuple("Escuro", "A dark house."),
-					tuple("Dark", "Viagem no tempo."),
-					tuple("Sem sinopse", null));
+		assertThat(client.search("dark"))
+			.extracting(CatalogItem::title, CatalogItem::overview, CatalogItem::overviewInEnglish)
+			.containsExactly(tuple("Escuro", "A dark house.", true),
+					tuple("Dark", "Viagem no tempo.", false),
+					tuple("Sem sinopse", null, false));
 	}
 
 	@Test
@@ -100,7 +102,7 @@ class TmdbClientTests {
 		server.expect(requestTo(SEARCH_URL.formatted("dark", "en-US"))).andRespond(withServerError());
 
 		assertThat(client.search("dark"))
-			.containsExactly(new CatalogItem(CatalogItemKind.MOVIE, 1, "Escuro", null, null, null));
+			.containsExactly(new CatalogItem(CatalogItemKind.MOVIE, 1, "Escuro", null, null, false, null));
 	}
 
 	@Test
@@ -132,7 +134,7 @@ class TmdbClientTests {
 					""", MediaType.APPLICATION_JSON));
 
 		assertThat(client.findDetails(CatalogItemKind.MOVIE, 603))
-			.contains(new CatalogWatchDetails(8.268, 29604, List.of("Ação", "Ficção científica"), 136, null, null, null,
+			.contains(new CatalogWatchDetails(null, 8.268, 29604, List.of("Ação", "Ficção científica"), 136, null, null, null,
 					"https://www.youtube.com/watch?v=matrix"));
 	}
 
@@ -146,7 +148,7 @@ class TmdbClientTests {
 				""", MediaType.APPLICATION_JSON));
 
 		assertThat(client.findDetails(CatalogItemKind.SERIES, 1396))
-			.contains(new CatalogWatchDetails(8.96, 19389, List.of("Drama", "Ficção científica e fantasia"), null, 5, 62,
+			.contains(new CatalogWatchDetails(null, 8.96, 19389, List.of("Drama", "Ficção científica e fantasia"), null, 5, 62,
 					CatalogSeriesStatus.ENDED, null));
 	}
 
@@ -157,7 +159,28 @@ class TmdbClientTests {
 					MediaType.APPLICATION_JSON));
 
 		assertThat(client.findDetails(CatalogItemKind.MOVIE, 1))
-			.contains(new CatalogWatchDetails(null, 0, List.of(), null, null, null, null, null));
+			.contains(new CatalogWatchDetails(null, null, 0, List.of(), null, null, null, null, null));
+	}
+
+	@ParameterizedTest
+	@CsvSource(textBlock = """
+			'',				A firehouse.,	A firehouse.
+			' ',			A firehouse.,	A firehouse.
+			Um quartel.,	A firehouse.,
+			'',				'',
+			""")
+	void findsTheEnglishOverviewOnlyWithoutAPortugueseOne(String portuguese, String english, String overviewToTranslate) {
+		server.expect(requestTo(DETAILS_URL.formatted("tv/1"))).andRespond(withSuccess("""
+				{"id": 1, "overview": "%s", "translations": {"translations": [
+					{"iso_639_1": "es", "iso_3166_1": "ES", "data": {"overview": "Un parque de bomberos."}},
+					{"iso_639_1": "en", "iso_3166_1": "GB", "data": {"overview": "A fire station."}},
+					{"iso_639_1": "en", "iso_3166_1": "US", "data": {"overview": "%s"}}
+				]}}
+				""".formatted(portuguese, english), MediaType.APPLICATION_JSON));
+
+		assertThat(client.findDetails(CatalogItemKind.SERIES, 1)).get()
+			.extracting(CatalogDetails::overviewToTranslate)
+			.isEqualTo(overviewToTranslate);
 	}
 
 	@ParameterizedTest

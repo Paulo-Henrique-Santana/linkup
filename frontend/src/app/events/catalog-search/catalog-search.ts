@@ -67,8 +67,8 @@ export class CatalogSearch {
 
   protected readonly translation = httpResource<{ overview: string }>(() => {
     const item = this.selected();
-    return item?.kind === 'GAME' && item.overview
-      ? `/api/catalog/GAME/${item.externalId}/translated-overview`
+    return item?.overviewInEnglish
+      ? `/api/catalog/${item.kind}/${item.externalId}/translated-overview`
       : undefined;
   });
 

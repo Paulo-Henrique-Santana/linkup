@@ -6,5 +6,6 @@ export interface CatalogItem {
   title: string;
   releaseYear: number | null;
   overview: string | null;
+  overviewInEnglish: boolean;
   imageUrl: string | null;
 }

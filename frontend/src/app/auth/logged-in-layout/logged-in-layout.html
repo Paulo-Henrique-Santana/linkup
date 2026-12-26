@@ -1,33 +1,75 @@
 @if (user(); as user) {
-  <header class="mx-auto flex w-full max-w-xl flex-col gap-3 px-4 pt-4">
-    <div class="flex items-center justify-end gap-3">
-      <p-avatar
-        aria-hidden="true"
-        class="shrink-0"
-        shape="circle"
-        [image]="user.avatarUrl ?? undefined"
-        [icon]="user.avatarUrl ? undefined : 'pi pi-user'"
-      />
-      <span class="truncate text-sm">{{ user.name }}</span>
+  <header
+    class="sticky top-0 z-10 border-b border-surface bg-surface-950/80 backdrop-blur-md **:-scroll-mt-32"
+  >
+    <div class="flex h-14 items-center justify-between gap-4 px-4">
+      <a
+        routerLink="/events/new"
+        class="flex items-center gap-2.5 rounded-sm outline-offset-4 outline-primary focus-visible:outline-2"
+      >
+        <span aria-hidden="true" class="flex -space-x-1">
+          <span
+            class="flex size-7 items-center justify-center rounded-full bg-surface-800 text-primary"
+          >
+            <i class="pi pi-video text-xs"></i>
+          </span>
+          <span
+            class="flex size-7 items-center justify-center rounded-full bg-primary text-primary-contrast ring-2 ring-surface-950"
+          >
+            <i class="pi pi-trophy text-xs"></i>
+          </span>
+        </span>
+        <span class="text-lg font-semibold">Linkup</span>
+      </a>
       <button
         pButton
         type="button"
-        class="shrink-0"
+        class="gap-1.5 p-1 pr-2"
         severity="secondary"
         variant="text"
-        size="small"
-        [disabled]="loggingOut()"
-        (click)="logout()"
+        rounded
+        aria-haspopup="menu"
+        [attr.aria-expanded]="menu.visible()"
+        (click)="menu.toggle($event)"
       >
-        <i class="pi pi-sign-out" aria-hidden="true"></i>
-        Sair
+        <p-avatar
+          aria-hidden="true"
+          shape="circle"
+          [image]="user.avatarUrl ?? undefined"
+          [icon]="user.avatarUrl ? undefined : 'pi pi-user'"
+        />
+        <span class="sr-only">Conta de {{ user.name }}</span>
+        <i class="pi pi-chevron-down text-xs" aria-hidden="true"></i>
       </button>
     </div>
     @if (logoutFailed()) {
-      <p-message severity="error" icon="pi pi-exclamation-circle">
-        Não foi possível sair. Tente de novo.
-      </p-message>
+      <div class="mx-auto max-w-xl px-4 pb-3">
+        <p-message
+          severity="error"
+          icon="pi pi-exclamation-circle"
+          closable
+          (onClose)="logoutFailed.set(false)"
+        >
+          Não foi possível sair. Tente de novo.
+        </p-message>
+      </div>
     }
   </header>
+  <p-menu
+    #menu
+    popup
+    appendTo="body"
+    styleClass="mt-1 **:-scroll-mt-32"
+    ariaLabel="Conta"
+    [model]="menuItems()"
+    (window:scroll)="menu.hide()"
+    (window:orientationchange)="menu.hide()"
+  >
+    <ng-template #start>
+      <p class="max-w-64 border-b border-surface px-3.5 py-3 font-medium wrap-break-word">
+        {{ user.name }}
+      </p>
+    </ng-template>
+  </p-menu>
 }
 <router-outlet />

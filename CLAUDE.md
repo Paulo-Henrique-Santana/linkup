@@ -97,7 +97,7 @@ Configuration:
 
 - `frontend/src/styles.css`: imports Tailwind, `tailwindcss-primeui` and PrimeIcons.
 - `frontend/src/app/theme.ts`: `LinkupPreset`, the Aura preset with a violet primary color (the surface stays zinc).
-- `frontend/src/index.html`: the app is dark only. The `app-dark` class on `<html>` matches the `darkModeSelector`, and `<body>` uses `bg-surface-950 text-color`.
+- `frontend/src/index.html`: the app is dark only. The `app-dark` class on `<html>` matches the `darkModeSelector`, and `<body>` uses `bg-surface-950 text-color`. The `scroll-pt-32` class keeps focused elements from being hidden behind the sticky header. The header and its menu cancel it for their own elements (`**:-scroll-mt-32`), otherwise focusing them scrolls the page, which also closes the menu.
 - `frontend/src/app/app.config.ts`: `providePrimeNG` with `LinkupPreset`, `darkModeSelector: '.app-dark'` and the pt-BR translation from `primelocale`, which covers PrimeNG's built-in texts (date picker months and days, buttons, filters). PrimeNG styles go in the `primeng` CSS layer, so Tailwind utilities override them.
 - `frontend/src/app/primeui-license.local.ts`: PrimeUI license key, required by PrimeNG 22 (without it the app shows an "Invalid PrimeUI License" notice). It is git-ignored because the repository is public: never commit the key. It exports `primeUiLicense`, like `primeui-license.ts`, which is the fallback without a key. The `@app/primeui-license` path in `frontend/tsconfig.json` picks the local file first.
 - `frontend/.postcssrc.json`: Tailwind PostCSS plugin.
@@ -135,7 +135,7 @@ Login uses OAuth2 with [Discord](https://discord.com/developers/applications), o
 - Every route requires the login, except the login itself and the health check. Without a session the API returns 401 and never redirects.
 - `GET /api/users/me` returns the name and the avatar of the logged-in user. `POST /api/logout` ends the session and returns 204.
 - The CSRF protection is on: `POST`, `PUT`, `PATCH` and `DELETE` return 403 without a CSRF token (401 when there is no session either). The token is in the `XSRF-TOKEN` cookie, and Angular's `HttpClient` sends it back in a header by itself. The cookie path is `/`, not `/api`, otherwise the frontend cannot read it.
-- In the frontend, the screens that require the login are children of the `LoggedInLayout` route in `app.routes.ts`, which has the `authGuard` and shows the user and the logout button. When the session expires, the `authInterceptor` opens `/login?error=session-expired`.
+- In the frontend, the screens that require the login are children of the `LoggedInLayout` route in `app.routes.ts`, which has the `authGuard` and shows the sticky header with the brand and the user menu (name and logout). When the session expires, the `authInterceptor` opens `/login?error=session-expired`.
 - `@WebMvcTest` tests need `@Import(SecurityConfig.class)` and `@WithMockUser`, plus `with(csrf())` on writes.
 
 External APIs, used to search for what the group will watch or play:

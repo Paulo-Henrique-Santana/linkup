@@ -1,13 +1,10 @@
 package com.linkup.user;
 
 import lombok.RequiredArgsConstructor;
-import org.springframework.dao.DataAccessException;
-import org.springframework.security.authentication.InternalAuthenticationServiceException;
 import org.springframework.security.oauth2.client.userinfo.DefaultOAuth2UserService;
 import org.springframework.security.oauth2.client.userinfo.OAuth2UserRequest;
 import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.TransactionException;
 
 @Service
 @RequiredArgsConstructor
@@ -15,17 +12,13 @@ class DiscordUserService extends DefaultOAuth2UserService {
 
 	private static final String AVATAR_URL = "https://cdn.discordapp.com/avatars/%s/%s.png";
 
-	private final AppUserRepository repository;
+	private final UserService userService;
 
 	@Override
 	public OAuth2User loadUser(OAuth2UserRequest userRequest) {
 		OAuth2User user = super.loadUser(userRequest);
-		try {
-			repository.insertOrUpdate(user.getName(), name(user), avatarUrl(user));
-		}
-		catch (DataAccessException | TransactionException exception) {
-			throw new InternalAuthenticationServiceException("The user could not be saved", exception);
-		}
+		userService.saveOnLogin(userRequest.getClientRegistration().getRegistrationId(), user.getName(), name(user),
+				avatarUrl(user));
 		return user;
 	}
 

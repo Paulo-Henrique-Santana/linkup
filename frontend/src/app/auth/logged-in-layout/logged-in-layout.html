@@ -32,12 +32,13 @@
         [attr.aria-expanded]="menu.visible()"
         (click)="menu.toggle($event)"
       >
-        <p-avatar
-          aria-hidden="true"
-          shape="circle"
-          [image]="user.avatarUrl ?? undefined"
-          [icon]="user.avatarUrl ? undefined : 'pi pi-user'"
-        />
+        @if (user.avatarUrl; as avatarUrl) {
+          <p-avatar aria-hidden="true" shape="circle" class="bg-transparent">
+            <img referrerpolicy="no-referrer" alt="" [src]="avatarUrl" />
+          </p-avatar>
+        } @else {
+          <p-avatar aria-hidden="true" shape="circle" icon="pi pi-user" />
+        }
         <span class="sr-only">Conta de {{ user.name }}</span>
         <i class="pi pi-chevron-down text-xs" aria-hidden="true"></i>
       </button>

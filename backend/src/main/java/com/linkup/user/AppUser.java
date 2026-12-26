@@ -14,7 +14,9 @@ class AppUser {
 	@Id
 	private Long id;
 
-	private String discordId;
+	private String provider;
+
+	private String providerUserId;
 
 	private String name;
 

@@ -37,7 +37,8 @@ import org.springframework.web.util.UriUtils;
 @ExtendWith(OutputCaptureExtension.class)
 @WebMvcTest(SecurityConfig.class)
 @TestPropertySource(properties = { "linkup.frontend-url=https://linkup.test",
-		"spring.security.oauth2.client.registration.discord.client-id=client-id" })
+		"spring.security.oauth2.client.registration.discord.client-id=client-id",
+		"spring.security.oauth2.client.registration.google.client-id=google-client-id" })
 class SecurityConfigTests {
 
 	private static final String CALLBACK = "/api/login/oauth2/code/discord";
@@ -55,7 +56,7 @@ class SecurityConfigTests {
 
 	@Test
 	void startsTheLoginOnDiscord() {
-		assertThat(startLogin()).hasScheme("https")
+		assertThat(startLogin("discord")).hasScheme("https")
 			.hasHost("discord.com")
 			.hasPath("/oauth2/authorize")
 			.hasParameter("response_type", "code")
@@ -63,6 +64,17 @@ class SecurityConfigTests {
 			.hasParameter("scope", "identify")
 			.hasParameter("prompt", "none")
 			.hasParameter("redirect_uri", "http://localhost" + CALLBACK);
+	}
+
+	@Test
+	void startsTheLoginOnGoogle() {
+		assertThat(startLogin("google")).hasScheme("https")
+			.hasHost("accounts.google.com")
+			.hasPath("/o/oauth2/v2/auth")
+			.hasParameter("response_type", "code")
+			.hasParameter("client_id", "google-client-id")
+			.hasParameter("scope", "openid profile email")
+			.hasParameter("redirect_uri", "http://localhost/api/login/oauth2/code/google");
 	}
 
 	@Test
@@ -136,7 +148,7 @@ class SecurityConfigTests {
 	void logsTheReasonOfAFailedLoginInASingleLine(CapturedOutput output) {
 		finishLogin(Map.of("error", "server_error", "error_description", "first\r\nsecond"));
 
-		assertThat(output).contains("The login with Discord failed: [server_error] first second");
+		assertThat(output).contains("The login at " + CALLBACK + " failed: [server_error] first second");
 	}
 
 	private void givenAUser() {
@@ -157,9 +169,9 @@ class SecurityConfigTests {
 		return finishLogin(Map.of("code", "code")).getResponse().getCookie("XSRF-TOKEN");
 	}
 
-	private URI startLogin() {
+	private URI startLogin(String provider) {
 		MvcTestResult result = mvc.get()
-			.uri("/api/oauth2/authorization/discord")
+			.uri("/api/oauth2/authorization/" + provider)
 			.contextPath("/api")
 			.session(session)
 			.exchange();
@@ -168,7 +180,7 @@ class SecurityConfigTests {
 	}
 
 	private MvcTestResult finishLogin(Map<String, String> parameters) {
-		String state = UriComponentsBuilder.fromUri(startLogin()).build().getQueryParams().getFirst("state");
+		String state = UriComponentsBuilder.fromUri(startLogin("discord")).build().getQueryParams().getFirst("state");
 		var request = mvc.get()
 			.uri(CALLBACK)
 			.contextPath("/api")

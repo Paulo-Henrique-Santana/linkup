@@ -44,7 +44,9 @@ describe('LoggedInLayout', () => {
     await logIn('https://avatar/nelly.png');
 
     expect(menuButton().textContent).toContain('Conta de Nelly');
-    expect(menuButton().querySelector('img')?.getAttribute('src')).toBe('https://avatar/nelly.png');
+    const avatar = menuButton().querySelector('img');
+    expect(avatar?.getAttribute('src')).toBe('https://avatar/nelly.png');
+    expect(avatar?.getAttribute('referrerpolicy')).toBe('no-referrer');
   });
 
   it('should show an icon for a user without an avatar', async () => {

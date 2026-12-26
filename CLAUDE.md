@@ -115,7 +115,7 @@ Libraries:
 - **Lombok**: boilerplate in classes. Prefer Java records for DTOs.
 - **MapStruct**: entity to DTO mapping. Mappers are Spring beans (`defaultComponentModel=spring`).
 - **RestClient** and **Caffeine**: calls to the external APIs and in-memory cache of the searches.
-- **Spring Security** (OAuth2 Client): login with Discord.
+- **Spring Security** (OAuth2 Client): login with Discord and Google.
 - **springdoc-openapi**: API docs at `/api/swagger-ui.html` and `/api/v3/api-docs` (log in to the app first).
 - **Spring Boot Actuator**: health check at `/api/actuator/health`.
 - Tests: **JUnit 5**, **Mockito**, **AssertJ** and **Testcontainers** (PostgreSQL in Docker).
@@ -124,19 +124,23 @@ All backend routes are under `/api` (`server.servlet.context-path`). Map control
 
 The Angular dev server proxies `/api` to `http://localhost:8080` (`frontend/proxy.conf.json`), so the frontend calls the API with relative URLs (`/api/...`) and needs no CORS setup.
 
-Login uses OAuth2 with [Discord](https://discord.com/developers/applications), only with the `identify` scope and a session cookie. There is no password login:
+Login uses OAuth2 with [Discord](https://discord.com/developers/applications) (`identify` scope) or [Google](https://console.cloud.google.com/auth/clients) (`openid`, `profile` and `email` scopes), and a session cookie. There is no password login:
 
-- The login screen (`/login`) is the initial route: `/` redirects to it. It links to `/api/oauth2/authorization/discord`. After the login the backend redirects to `/events/new` on `linkup.frontend-url` (`FRONTEND_URL`, by default `http://localhost:4200`), or to `/login?error` when it fails.
+- The login screen (`/login`) is the initial route: `/` redirects to it. It links to `/api/oauth2/authorization/discord` and `/api/oauth2/authorization/google`. After the login the backend redirects to `/events/new` on `linkup.frontend-url` (`FRONTEND_URL`, by default `http://localhost:4200`), or to `/login?error` when it fails.
 - The `guestGuard` on `/login` redirects whoever is already logged in to `/events/new`. When the user cannot be loaded within 5 seconds, for whatever reason, the login screen opens normally. When the browser restores the screen from its back/forward cache, where guards do not run, `Login` repeats the navigation so that the guard runs again.
-- `DiscordUserService` saves the user in `app_user` on every login: the first one creates the account, and the next ones update the name and the avatar. The user is identified by the Discord ID, which is also the name of the principal (`authentication.getName()`). When the user cannot be saved, the login fails.
-- The authorization URI has `prompt=none`, so Discord asks for the authorization only on the first login. On the next ones its page still loads for a moment, but redirects by itself.
-- The redirect URI registered on Discord uses the frontend address, because of the proxy: `http://localhost:4200/api/login/oauth2/code/discord`.
-- `DISCORD_CLIENT_ID` and `DISCORD_CLIENT_SECRET` go in `backend/.env`. Keep `not-configured` while you do not have them: the app starts, but nobody can log in, so only the login screen and the health check work. A blank ID stops the startup, and a blank secret only makes the login fail.
+- `DiscordUserService` and `GoogleUserService` save the user in `app_user` on every login: the first one creates the account, and the next ones update the name and the avatar. When the user cannot be saved, the login fails. The email from Google is not saved: only the part before the `@` is used as the name when Google does not send one.
+- The user is identified by the provider (`discord` or `google`) together with the ID on that provider (the Discord ID or the `sub` of Google). Controllers read both from `OAuth2AuthenticationToken`: `getAuthorizedClientRegistrationId()` and `getName()`. Never identify the user by `getName()` alone.
+- The accounts of the two providers are not linked: whoever logs in with both has two users.
+- The authorization URI of Discord has `prompt=none`, so it asks for the authorization only on the first login. On the next ones its page still loads for a moment, but redirects by itself.
+- The redirect URIs registered on Discord and Google use the frontend address, because of the proxy: `http://localhost:4200/api/login/oauth2/code/discord` and `http://localhost:4200/api/login/oauth2/code/google`.
+- `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` go in `backend/.env`. Keep `not-configured` while you do not have them: the app starts, but nobody can log in with that provider. Without any provider, only the login screen and the health check work. A blank ID stops the startup, and a blank secret only makes the login fail.
+- Keep only the `openid`, `profile` and `email` scopes on Google. With any other scope, an app in the "Testing" status only accepts the test users registered in the Google Cloud console.
+- The avatar in the header has `referrerpolicy="no-referrer"`, because Google can refuse to serve the picture when the request has a `Referer`.
 - Every route requires the login, except the login itself and the health check. Without a session the API returns 401 and never redirects.
 - `GET /api/users/me` returns the name and the avatar of the logged-in user. `POST /api/logout` ends the session and returns 204.
 - The CSRF protection is on: `POST`, `PUT`, `PATCH` and `DELETE` return 403 without a CSRF token (401 when there is no session either). The token is in the `XSRF-TOKEN` cookie, and Angular's `HttpClient` sends it back in a header by itself. The cookie path is `/`, not `/api`, otherwise the frontend cannot read it.
 - In the frontend, the screens that require the login are children of the `LoggedInLayout` route in `app.routes.ts`, which has the `authGuard` and shows the sticky header with the brand and the user menu (name and logout). When the session expires, the `authInterceptor` opens `/login?error=session-expired`.
-- `@WebMvcTest` tests need `@Import(SecurityConfig.class)` and `@WithMockUser`, plus `with(csrf())` on writes.
+- `@WebMvcTest` tests need `@Import(SecurityConfig.class)` and `@WithMockUser`, plus `with(csrf())` on writes. When the controller reads the `OAuth2AuthenticationToken`, replace `@WithMockUser` with `with(authentication(...))`, as in `UserControllerTests`.
 
 External APIs, used to search for what the group will watch or play:
 

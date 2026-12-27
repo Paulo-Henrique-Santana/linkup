@@ -144,6 +144,12 @@ Login uses OAuth2 with [Discord](https://discord.com/developers/applications) (`
 - The tabs share the session cookie, so logging in with another account in one tab changes the account of all of them. `LoggedInLayout` loads the user again whenever its tab becomes visible, so that the header shows the current account. Without a session (401), the `authInterceptor` opens the login screen. On other failures, the header keeps the previous user.
 - `@WebMvcTest` tests need `@Import(SecurityConfig.class)` and `@WithMockUser`, plus `with(csrf())` on writes. When the controller reads the `OAuth2AuthenticationToken`, replace `@WithMockUser` with `with(authentication(...))`, as in `UserControllerTests`.
 
+Events:
+
+- `POST /api/events` creates an event on the chosen date, with the logged-in user as the creator and the `VOTING` status. The next statuses are `SCHEDULED` and `COMPLETED`.
+- The date is a day without a time zone. The frontend sends the local day of the user (`yyyy-MM-dd`, never from `toISOString()`) and is the one that blocks past days. The backend does not know the time zone of the user, so it only rejects a day that has passed in every time zone (UTC-12). Never compare it with the current day of the server.
+- The suggestions and the time chosen on the create event screen are not saved yet.
+
 External APIs, used to search for what the group will watch or play:
 
 | Event type | API | Notes |

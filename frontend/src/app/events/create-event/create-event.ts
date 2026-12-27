@@ -1,7 +1,11 @@
+import { DatePipe } from '@angular/common';
 import {
+  afterRenderEffect,
   Component,
   computed,
   effect,
+  ElementRef,
+  inject,
   linkedSignal,
   signal,
   untracked,
@@ -9,13 +13,16 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import { ButtonDirective } from 'primeng/button';
 import { Card } from 'primeng/card';
 import { DatePicker } from 'primeng/datepicker';
+import { Message } from 'primeng/message';
 import { Select } from 'primeng/select';
 import { SelectButton } from 'primeng/selectbutton';
 import { interval, map } from 'rxjs';
 import { CatalogItem } from '../catalog-item';
 import { EVENT_TYPE_ICONS, EventType } from '../event-type';
+import { Events } from '../events';
 import { ItemSuggestions } from '../item-suggestions/item-suggestions';
 
 interface EventTypeOption {
@@ -49,11 +56,23 @@ const HALF_HOURS = Array.from({ length: 48 }, (_, index) => {
 });
 
 @Component({
-  imports: [Card, DatePicker, FormsModule, ItemSuggestions, Select, SelectButton],
+  imports: [
+    ButtonDirective,
+    Card,
+    DatePicker,
+    DatePipe,
+    FormsModule,
+    ItemSuggestions,
+    Message,
+    Select,
+    SelectButton,
+  ],
   selector: 'app-create-event',
   templateUrl: './create-event.html',
 })
 export class CreateEvent {
+  private readonly events = inject(Events);
+
   protected readonly typeOptions: EventTypeOption[] = [
     { value: 'WATCH', label: 'Assistir', icon: EVENT_TYPE_ICONS.WATCH },
     { value: 'PLAY', label: 'Jogar', icon: EVENT_TYPE_ICONS.PLAY },
@@ -98,12 +117,47 @@ export class CreateEvent {
       previous?.value && times.includes(previous.value) ? previous.value : null,
   });
 
+  protected readonly creating = signal(false);
+  protected readonly creationFailed = signal(false);
+  protected readonly createdDate = signal<Date | null>(null);
+
   private readonly timeSelect = viewChild(Select);
+  private readonly createdMessage = viewChild<unknown, ElementRef<HTMLElement>>('createdMessage', {
+    read: ElementRef,
+  });
 
   constructor() {
+    afterRenderEffect(() => this.createdMessage()?.nativeElement.focus());
     effect(() => {
       this.availableTimes();
       untracked(this.timeSelect)?.hide();
     });
+  }
+
+  protected create(): void {
+    if (this.creating()) {
+      return;
+    }
+    const date = this.date();
+    this.creating.set(true);
+    this.creationFailed.set(false);
+    this.events.create(date).subscribe({
+      next: () => {
+        this.creating.set(false);
+        this.createdDate.set(date);
+        this.reset();
+      },
+      error: () => {
+        this.creating.set(false);
+        this.creationFailed.set(true);
+      },
+    });
+  }
+
+  private reset(): void {
+    this.type.set(null);
+    this.suggestedItems.set([]);
+    this.date.set(this.today());
+    this.time.set(null);
   }
 }

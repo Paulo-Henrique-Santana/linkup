@@ -342,6 +342,130 @@ describe('CreateEvent', () => {
     });
   });
 
+  describe('create button', () => {
+    let http: HttpTestingController;
+
+    const element = () => fixture.nativeElement as HTMLElement;
+    const button = () =>
+      Array.from(element().querySelectorAll('button')).find(
+        (candidate) => candidate.textContent?.trim() === 'Criar evento',
+      );
+    const message = () => element().querySelector<HTMLElement>('p-message');
+    const creation = () => http.expectOne({ method: 'POST', url: '/api/events' });
+
+    const create = async () => {
+      button()!.click();
+      await settle();
+    };
+
+    beforeEach(async () => {
+      await openAt(new Date(2026, 11, 15, 23, 50));
+      http = TestBed.inject(HttpTestingController);
+    });
+
+    afterEach(() => {
+      http.verify();
+      vi.useRealTimers();
+    });
+
+    it('should appear only after a type is chosen', async () => {
+      expect(button()).toBeUndefined();
+
+      await chooseType('Assistir');
+      expect(button()).toBeDefined();
+    });
+
+    it('should create the event on the current day by default', async () => {
+      await chooseType('Assistir');
+      await create();
+
+      expect(creation().request.body).toEqual({ date: '2026-12-15' });
+    });
+
+    it('should create the event on the chosen day', async () => {
+      await chooseType('Jogar');
+      await chooseDay('Quinta-feira, Dezembro 17, 2026');
+      await create();
+
+      expect(creation().request.body).toEqual({ date: '2026-12-17' });
+    });
+
+    it('should create the event on the local day in a time zone ahead of UTC', async () => {
+      const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
+      vi.stubEnv('TZ', 'Europe/Berlin');
+      try {
+        await openAt(new Date(2026, 11, 15, 0, 10));
+        await chooseType('Assistir');
+        await create();
+
+        expect(creation().request.body).toEqual({ date: '2026-12-15' });
+      } finally {
+        vi.stubEnv('TZ', timeZone);
+        vi.unstubAllEnvs();
+      }
+    });
+
+    it('should tell that the event was created and start over', async () => {
+      document.body.append(element());
+      await chooseType('Assistir');
+      await chooseDay('Quinta-feira, Dezembro 17, 2026');
+      fixture.componentInstance['time'].set('20:30');
+      fixture.componentInstance['suggestedItems'].set([
+        {
+          kind: 'MOVIE',
+          externalId: 603,
+          title: 'Matrix',
+          releaseYear: 1999,
+          overview: null,
+          overviewInEnglish: false,
+          imageUrl: null,
+        },
+      ]);
+      await settle();
+      http.expectOne('/api/catalog/MOVIE/603').flush(null, { status: 503, statusText: 'Error' });
+      await create();
+      creation().flush({ id: 7, date: '2026-12-17', status: 'VOTING' });
+      await settle();
+
+      expect(message()?.textContent?.trim()).toBe('Evento criado para 17/12/2026.');
+      expect(document.activeElement).toBe(message());
+      expect(pressedOptions()).toEqual([]);
+      expect(button()).toBeUndefined();
+
+      await chooseType('Assistir');
+      expect(message()).toBeNull();
+      expect(fixture.componentInstance['date']()).toEqual(new Date(2026, 11, 15));
+      expect(fixture.componentInstance['time']()).toBeNull();
+      expect(fixture.componentInstance['suggestedItems']()).toEqual([]);
+    });
+
+    it('should not create the event twice while the creation is in progress', async () => {
+      await chooseType('Assistir');
+      await create();
+      expect(button()!.getAttribute('aria-disabled')).toBe('true');
+      await create();
+
+      creation();
+    });
+
+    it('should keep the choices and allow another attempt when the creation fails', async () => {
+      await chooseType('Assistir');
+      await chooseDay('Quinta-feira, Dezembro 17, 2026');
+      await create();
+      creation().flush(null, { status: 500, statusText: 'Server Error' });
+      await settle();
+
+      expect(message()?.textContent?.trim()).toBe(
+        'Não foi possível criar o evento. Tente de novo.',
+      );
+      expect(pressedOptions()).toEqual(['Assistir']);
+
+      await create();
+      expect(message()).toBeNull();
+      expect(creation().request.body).toEqual({ date: '2026-12-17' });
+    });
+  });
+
   describe('when the type changes after a search', () => {
     const element = () => fixture.nativeElement as HTMLElement;
     const field = () => element().querySelector<HTMLInputElement>('#catalog-search');

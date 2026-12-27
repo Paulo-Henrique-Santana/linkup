@@ -31,6 +31,12 @@ describe('LoggedInLayout', () => {
     await fixture.whenStable();
   };
 
+  const changeVisibility = async (state: DocumentVisibilityState) => {
+    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue(state);
+    document.dispatchEvent(new Event('visibilitychange'));
+    await fixture.whenStable();
+  };
+
   beforeEach(() => {
     TestBed.configureTestingModule({
       providers: [provideHttpClientTesting(), provideRouter([])],
@@ -39,6 +45,8 @@ describe('LoggedInLayout', () => {
     http = TestBed.inject(HttpTestingController);
     navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
   });
+
+  afterEach(() => vi.restoreAllMocks());
 
   it('should show the avatar of the user', async () => {
     await logIn('https://avatar/nelly.png');
@@ -105,6 +113,53 @@ describe('LoggedInLayout', () => {
     await fixture.whenStable();
 
     expect(menuButton().getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('should show the new user when the account changed in another tab', async () => {
+    await logIn('https://avatar/nelly.png');
+
+    await changeVisibility('hidden');
+    http.expectNone('/api/users/me');
+
+    await changeVisibility('visible');
+    http.expectOne('/api/users/me').flush({ name: 'Robin', avatarUrl: 'https://avatar/robin.png' });
+    await fixture.whenStable();
+
+    expect(menuButton().textContent).toContain('Conta de Robin');
+    expect(menuButton().querySelector('img')?.getAttribute('src')).toBe('https://avatar/robin.png');
+  });
+
+  it('should keep the user when the refresh fails', async () => {
+    await logIn(null);
+
+    await changeVisibility('visible');
+    http.expectOne('/api/users/me').flush(null, { status: 500, statusText: 'Server Error' });
+    await fixture.whenStable();
+
+    expect(menuButton().textContent).toContain('Conta de Nelly');
+  });
+
+  it('should cancel the previous refresh when the tab becomes visible again', async () => {
+    await logIn(null);
+
+    await changeVisibility('visible');
+    const previous = http.expectOne('/api/users/me');
+    await changeVisibility('visible');
+
+    expect(previous.cancelled).toBe(true);
+    http.expectOne('/api/users/me');
+  });
+
+  it('should not refresh the user during the logout', async () => {
+    await logIn(null);
+    await changeVisibility('visible');
+    const refresh = http.expectOne('/api/users/me');
+
+    await logOut();
+    expect(refresh.cancelled).toBe(true);
+
+    await changeVisibility('visible');
+    http.expectNone('/api/users/me');
   });
 
   it('should open the login screen after the logout', async () => {

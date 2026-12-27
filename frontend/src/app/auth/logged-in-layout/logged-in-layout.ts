@@ -5,10 +5,14 @@ import { Avatar } from 'primeng/avatar';
 import { ButtonDirective } from 'primeng/button';
 import { Menu } from 'primeng/menu';
 import { Message } from 'primeng/message';
+import { Subscription } from 'rxjs';
 import { Auth } from '../../core/auth/auth';
 
 @Component({
-  host: { class: 'flex min-h-dvh flex-col' },
+  host: {
+    class: 'flex min-h-dvh flex-col',
+    '(document:visibilitychange)': 'refreshUser()',
+  },
   imports: [Avatar, ButtonDirective, Menu, Message, RouterLink, RouterOutlet],
   selector: 'app-logged-in-layout',
   templateUrl: './logged-in-layout.html',
@@ -18,6 +22,7 @@ export class LoggedInLayout {
   private readonly router = inject(Router);
 
   private readonly loggingOut = signal(false);
+  private userRefresh = Subscription.EMPTY;
 
   protected readonly user = this.auth.user;
   protected readonly logoutFailed = signal(false);
@@ -30,7 +35,15 @@ export class LoggedInLayout {
     },
   ]);
 
+  protected refreshUser(): void {
+    if (document.visibilityState === 'visible' && !this.loggingOut()) {
+      this.userRefresh.unsubscribe();
+      this.userRefresh = this.auth.loadUser().subscribe({ error: () => undefined });
+    }
+  }
+
   private logout(): void {
+    this.userRefresh.unsubscribe();
     this.loggingOut.set(true);
     this.logoutFailed.set(false);
     this.auth.logout().subscribe({

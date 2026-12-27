@@ -141,6 +141,7 @@ Login uses OAuth2 with [Discord](https://discord.com/developers/applications) (`
 - `GET /api/users/me` returns the name and the avatar of the logged-in user. `POST /api/logout` ends the session and returns 204.
 - The CSRF protection is on: `POST`, `PUT`, `PATCH` and `DELETE` return 403 without a CSRF token (401 when there is no session either). The token is in the `XSRF-TOKEN` cookie, and Angular's `HttpClient` sends it back in a header by itself. The cookie path is `/`, not `/api`, otherwise the frontend cannot read it.
 - In the frontend, the screens that require the login are children of the `LoggedInLayout` route in `app.routes.ts`, which has the `authGuard` and shows the sticky header with the brand and the user menu (name and logout), and the footer with the credits. When the session expires, the `authInterceptor` opens `/login?error=session-expired`.
+- The tabs share the session cookie, so logging in with another account in one tab changes the account of all of them. `LoggedInLayout` loads the user again whenever its tab becomes visible, so that the header shows the current account. Without a session (401), the `authInterceptor` opens the login screen. On other failures, the header keeps the previous user.
 - `@WebMvcTest` tests need `@Import(SecurityConfig.class)` and `@WithMockUser`, plus `with(csrf())` on writes. When the controller reads the `OAuth2AuthenticationToken`, replace `@WithMockUser` with `with(authentication(...))`, as in `UserControllerTests`.
 
 External APIs, used to search for what the group will watch or play:

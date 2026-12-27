@@ -1,15 +1,9 @@
 <div class="flex flex-col gap-6">
   <div class="flex flex-col gap-4">
     @if (limitReached()) {
-      <div class="flex items-baseline justify-between gap-4">
-        <h2 class="font-medium">{{ texts().label }}</h2>
-        <ng-container [ngTemplateOutlet]="counter" />
-      </div>
+      <h2 class="font-medium">{{ texts().label }}</h2>
     } @else {
-      <label for="catalog-search" class="flex items-baseline justify-between gap-4">
-        <span class="font-medium">{{ texts().label }}</span>
-        <ng-container [ngTemplateOutlet]="counter" />
-      </label>
+      <label for="catalog-search" class="font-medium">{{ texts().label }}</label>
       @for (current of [search()]; track current.id) {
         <app-catalog-search [type]="current.type" [chosen]="items()" (itemSelect)="add($event)" />
       }
@@ -19,41 +13,29 @@
     </p>
   </div>
 
-  @if (items().length) {
+  @for (group of groups(); track group.type) {
     <section class="flex flex-col gap-4">
-      <h2 id="suggestions-label" class="font-medium">Suas sugestões</h2>
-      <ul aria-labelledby="suggestions-label" class="flex flex-col gap-4">
-        @for (item of items(); track keyOf(item)) {
+      <div class="flex items-baseline justify-between gap-4">
+        <h2 id="suggestions-{{ group.type }}" class="flex items-baseline gap-2 font-medium">
+          <i [class]="group.icon" aria-hidden="true"></i>
+          {{ group.label }}
+        </h2>
+        <span class="shrink-0 text-sm text-muted-color">
+          {{ group.items.length }} de {{ limit }}
+        </span>
+      </div>
+      <ul attr.aria-labelledby="suggestions-{{ group.type }}" class="flex flex-col gap-4">
+        @for (item of group.items; track keyOf(item)) {
           <li>
             <app-suggested-item
               [item]="item"
               [expanded]="expandedKey() === keyOf(item)"
-              (toggle)="toggle($index)"
-              (remove)="remove($index)"
+              (toggle)="toggle(item)"
+              (remove)="remove(item)"
             />
           </li>
         }
       </ul>
     </section>
   }
-
-  <footer aria-label="Créditos" class="flex flex-col gap-2 text-xs text-muted-color">
-    <div class="flex items-center gap-2">
-      <a href="https://www.themoviedb.org" target="_blank" rel="noopener" class="shrink-0">
-        <img src="tmdb-logo.svg" alt="TMDB" width="92" height="12" />
-      </a>
-      <span lang="en">
-        This product uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise
-        approved by TMDB.
-      </span>
-    </div>
-    <p>
-      Dados dos jogos fornecidos por
-      <a href="https://www.igdb.com" target="_blank" rel="noopener" class="underline">IGDB.com</a>
-    </p>
-  </footer>
 </div>
-
-<ng-template #counter>
-  <span class="shrink-0 text-sm text-muted-color">{{ count() }} de {{ limit }}</span>
-</ng-template>

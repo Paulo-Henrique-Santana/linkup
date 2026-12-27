@@ -1,4 +1,3 @@
-import { NgTemplateOutlet } from '@angular/common';
 import {
   afterNextRender,
   Component,
@@ -14,16 +13,18 @@ import {
 } from '@angular/core';
 import { CatalogItem, catalogItemKey, eventTypeOf } from '../catalog-item';
 import { CatalogSearch } from '../catalog-search/catalog-search';
-import { EventType } from '../event-type';
+import { EVENT_TYPE_ICONS, EventType } from '../event-type';
 import { SuggestedItem } from '../suggested-item/suggested-item';
 
-const TEXTS: Record<EventType, { label: string; limitNotice: string }> = {
+const TEXTS: Record<EventType, { label: string; groupLabel: string; limitNotice: string }> = {
   WATCH: {
     label: 'O que você sugere assistir?',
+    groupLabel: 'Para assistir',
     limitNotice: 'Para sugerir outro, remova um filme ou série da lista.',
   },
   PLAY: {
     label: 'O que você sugere jogar?',
+    groupLabel: 'Para jogar',
     limitNotice: 'Para sugerir outro, remova um jogo da lista.',
   },
 };
@@ -35,8 +36,15 @@ interface Search {
   type: EventType;
 }
 
+interface SuggestionGroup {
+  type: EventType;
+  label: string;
+  icon: string;
+  items: CatalogItem[];
+}
+
 @Component({
-  imports: [CatalogSearch, NgTemplateOutlet, SuggestedItem],
+  imports: [CatalogSearch, SuggestedItem],
   selector: 'app-item-suggestions',
   templateUrl: './item-suggestions.html',
 })
@@ -51,10 +59,20 @@ export class ItemSuggestions {
   protected readonly keyOf = catalogItemKey;
   protected readonly limit = LIMIT_PER_TYPE;
   protected readonly texts = computed(() => TEXTS[this.type()]);
-  protected readonly count = computed(
-    () => this.items().filter((item) => eventTypeOf(item) === this.type()).length,
+  protected readonly groups = computed<SuggestionGroup[]>(() => {
+    const types: EventType[] = this.type() === 'WATCH' ? ['WATCH', 'PLAY'] : ['PLAY', 'WATCH'];
+    return types
+      .map((type) => ({
+        type,
+        label: TEXTS[type].groupLabel,
+        icon: EVENT_TYPE_ICONS[type],
+        items: this.items().filter((item) => eventTypeOf(item) === type),
+      }))
+      .filter(({ items }) => items.length > 0);
+  });
+  protected readonly limitReached = computed(() =>
+    this.groups().some(({ type, items }) => type === this.type() && items.length >= LIMIT_PER_TYPE),
   );
-  protected readonly limitReached = computed(() => this.count() >= LIMIT_PER_TYPE);
 
   protected readonly search = linkedSignal<EventType, Search>({
     source: this.type,
@@ -70,23 +88,32 @@ export class ItemSuggestions {
     this.items.update((items) => [item, ...items]);
     this.expandedKey.set(key);
     this.search.update(({ id, type }) => ({ id: id + 1, type }));
-    this.focusAfterRender(0);
+    this.focusAfterRender(item);
   }
 
-  protected remove(index: number): void {
-    this.items.update((items) => items.filter((_, position) => position !== index));
-    this.focusAfterRender(Math.min(index, this.items().length - 1));
+  protected remove(item: CatalogItem): void {
+    const shown = this.groups().flatMap(({ items }) => items);
+    const index = shown.indexOf(item);
+    const neighbors = [shown[index + 1], shown[index - 1]].filter(Boolean);
+    const next =
+      neighbors.find((neighbor) => eventTypeOf(neighbor) === eventTypeOf(item)) ?? neighbors[0];
+    this.items.update((items) => items.filter((suggested) => suggested !== item));
+    this.focusAfterRender(next);
   }
 
-  protected toggle(index: number): void {
-    const key = catalogItemKey(this.items()[index]);
+  protected toggle(item: CatalogItem): void {
+    const key = catalogItemKey(item);
     this.expandedKey.update((expandedKey) => (expandedKey === key ? null : key));
-    this.focusAfterRender(index);
+    this.focusAfterRender(item);
   }
 
-  private focusAfterRender(index: number): void {
-    afterNextRender(() => (this.suggestedItems()[index] ?? this.catalogSearch())?.focus(), {
-      injector: this.injector,
-    });
+  private focusAfterRender(item?: CatalogItem): void {
+    afterNextRender(
+      () => {
+        const suggestedItem = this.suggestedItems().find((suggested) => suggested.item() === item);
+        (suggestedItem ?? this.catalogSearch())?.focus();
+      },
+      { injector: this.injector },
+    );
   }
 }

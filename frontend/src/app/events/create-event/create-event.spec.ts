@@ -89,10 +89,10 @@ describe('CreateEvent', () => {
     expect(label()).toBeUndefined();
 
     await clickOption('Assistir');
-    expect(label()).toMatch(/^O que você sugere assistir\?/);
+    expect(label()).toBe('O que você sugere assistir?');
 
     await clickOption('Jogar');
-    expect(label()).toMatch(/^O que você sugere jogar\?/);
+    expect(label()).toBe('O que você sugere jogar?');
   });
 
   describe('date field', () => {

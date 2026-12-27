@@ -74,3 +74,28 @@
   </p-menu>
 }
 <router-outlet />
+<footer
+  class="mt-auto flex flex-wrap items-center justify-center gap-x-4 gap-y-1 border-t border-surface px-4 py-3 text-xs text-muted-color"
+>
+  <h2 class="font-medium">Créditos</h2>
+  <dl class="flex flex-wrap items-center gap-x-4 gap-y-1">
+    <div class="flex items-center gap-1.5">
+      <dt>Jogos:</dt>
+      <dd>
+        <a href="https://www.igdb.com" target="_blank" rel="noopener" class="underline">IGDB.com</a>
+      </dd>
+    </div>
+    <div class="flex items-center gap-1.5">
+      <dt>Filmes e séries:</dt>
+      <dd>
+        <a href="https://www.themoviedb.org" target="_blank" rel="noopener">
+          <img src="tmdb-logo.svg" alt="TMDB" width="77" height="10" />
+        </a>
+      </dd>
+    </div>
+  </dl>
+  <p lang="en" class="text-center text-balance">
+    This product uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved
+    by TMDB.
+  </p>
+</footer>

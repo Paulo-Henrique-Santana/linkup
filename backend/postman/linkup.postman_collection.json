@@ -108,6 +108,29 @@
       ]
     },
     {
+      "name": "Event",
+      "item": [
+        {
+          "name": "Create event",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "X-XSRF-TOKEN", "value": "{{csrfToken}}" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"date\": \"2030-12-31\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/events",
+              "host": ["{{baseUrl}}"],
+              "path": ["events"]
+            },
+            "description": "Creates an event open for voting, with the logged-in user as the creator. Returns 400 without a date or with a day that has passed in every time zone (UTC-12). The X-XSRF-TOKEN header must have the same value as the XSRF-TOKEN cookie."
+          }
+        }
+      ]
+    },
+    {
       "name": "Actuator",
       "item": [
         {

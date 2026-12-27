@@ -15,7 +15,7 @@ import { Select } from 'primeng/select';
 import { SelectButton } from 'primeng/selectbutton';
 import { interval, map } from 'rxjs';
 import { CatalogItem } from '../catalog-item';
-import { EventType } from '../event-type';
+import { EVENT_TYPE_ICONS, EventType } from '../event-type';
 import { ItemSuggestions } from '../item-suggestions/item-suggestions';
 
 interface EventTypeOption {
@@ -55,8 +55,8 @@ const HALF_HOURS = Array.from({ length: 48 }, (_, index) => {
 })
 export class CreateEvent {
   protected readonly typeOptions: EventTypeOption[] = [
-    { value: 'WATCH', label: 'Assistir', icon: 'pi pi-video' },
-    { value: 'PLAY', label: 'Jogar', icon: 'pi pi-trophy' },
+    { value: 'WATCH', label: 'Assistir', icon: EVENT_TYPE_ICONS.WATCH },
+    { value: 'PLAY', label: 'Jogar', icon: EVENT_TYPE_ICONS.PLAY },
   ];
 
   protected readonly type = signal<EventType | null>(null);

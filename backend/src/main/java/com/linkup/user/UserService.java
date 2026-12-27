@@ -9,14 +9,18 @@ import org.springframework.transaction.TransactionException;
 
 @Service
 @RequiredArgsConstructor
-class UserService {
+public class UserService {
 
 	private final AppUserRepository repository;
 
 	private final UserMapper mapper;
 
+	public Optional<AppUser> findUser(String provider, String providerUserId) {
+		return repository.findByProviderAndProviderUserId(provider, providerUserId);
+	}
+
 	Optional<CurrentUser> findCurrentUser(String provider, String providerUserId) {
-		return repository.findByProviderAndProviderUserId(provider, providerUserId).map(mapper::toCurrentUser);
+		return findUser(provider, providerUserId).map(mapper::toCurrentUser);
 	}
 
 	void saveOnLogin(String provider, String providerUserId, String name, String avatarUrl) {

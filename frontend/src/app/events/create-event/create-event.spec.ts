@@ -1,5 +1,7 @@
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { PrimeNG } from 'primeng/config';
+import { linkupTranslation } from '../../translation';
 import { CreateEvent } from './create-event';
 
 describe('CreateEvent', () => {
@@ -22,11 +24,37 @@ describe('CreateEvent', () => {
     await fixture.whenStable();
   };
 
+  const settle = () => vi.advanceTimersByTimeAsync(600);
+
+  const chooseType = async (label: string) => {
+    optionButtons()
+      .find((button) => button.textContent?.trim() === label)!
+      .click();
+    await settle();
+  };
+
+  const day = (label: string) =>
+    document.querySelector<HTMLElement>(`.p-datepicker-day[aria-label="${label}"]`)!;
+
+  const chooseDay = async (label: string) => {
+    (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('#event-date')!.click();
+    await settle();
+    day(label).click();
+    await settle();
+  };
+
+  const openAt = async (now: Date) => {
+    vi.useFakeTimers({ now });
+    fixture = TestBed.createComponent(CreateEvent);
+    await settle();
+  };
+
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [CreateEvent],
       providers: [provideHttpClientTesting()],
     }).compileComponents();
+    TestBed.inject(PrimeNG).setTranslation(linkupTranslation);
     fixture = TestBed.createComponent(CreateEvent);
     await fixture.whenStable();
   });
@@ -66,50 +94,234 @@ describe('CreateEvent', () => {
     expect(label()).toBe('O que vocês vão jogar?');
   });
 
+  describe('date field', () => {
+    const field = () =>
+      (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>('#event-date');
+
+    beforeEach(() => openAt(new Date(2026, 11, 15, 23, 50)));
+
+    afterEach(() => vi.useRealTimers());
+
+    it('should appear only after a type is chosen', async () => {
+      expect(field()).toBeNull();
+
+      await chooseType('Assistir');
+      expect(field()).not.toBeNull();
+    });
+
+    it('should start with the current day', async () => {
+      await chooseType('Assistir');
+
+      expect(field()!.value).toBe('15/12/2026');
+      expect(fixture.componentInstance['date']()).toEqual(new Date(2026, 11, 15));
+    });
+
+    it('should accept only the current day and the next ones', async () => {
+      await chooseType('Assistir');
+
+      await chooseDay('Quarta-feira, Dezembro 16, 2026');
+      expect(field()!.value).toBe('16/12/2026');
+      expect(fixture.componentInstance['date']()).toEqual(new Date(2026, 11, 16));
+
+      await chooseDay('Segunda-feira, Dezembro 14, 2026');
+      expect(field()!.value).toBe('16/12/2026');
+
+      await chooseDay('Terça-feira, Dezembro 15, 2026');
+      expect(field()!.value).toBe('15/12/2026');
+    });
+
+    it('should not accept typed dates', async () => {
+      await chooseType('Assistir');
+
+      expect(field()!.readOnly).toBe(true);
+    });
+
+    it('should offer a button to open the calendar', async () => {
+      await chooseType('Assistir');
+      const button = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
+        'button[aria-label="Escolher Data"]',
+      )!;
+
+      button.click();
+      await settle();
+      expect(button.getAttribute('aria-expanded')).toBe('true');
+      expect(day('Terça-feira, Dezembro 15, 2026')).not.toBeNull();
+    });
+
+    it('should show a different name for each day of the week', async () => {
+      await chooseType('Assistir');
+      field()!.click();
+      await settle();
+
+      const names = Array.from(document.querySelectorAll('.p-datepicker-weekday')).map((name) =>
+        name.textContent?.trim(),
+      );
+      expect(names).toEqual(['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']);
+    });
+
+    it('should keep the chosen date when the type changes', async () => {
+      await chooseType('Assistir');
+      await chooseDay('Quinta-feira, Dezembro 17, 2026');
+
+      await chooseType('Jogar');
+      expect(field()!.value).toBe('17/12/2026');
+    });
+
+    it('should move to the new day when the current day ends', async () => {
+      await chooseType('Assistir');
+      expect(field()!.value).toBe('15/12/2026');
+
+      await vi.advanceTimersByTimeAsync(11 * 60_000);
+      expect(field()!.value).toBe('16/12/2026');
+
+      await chooseDay('Terça-feira, Dezembro 15, 2026');
+      expect(field()!.value).toBe('16/12/2026');
+    });
+
+    it('should keep a later date when the current day ends', async () => {
+      await chooseType('Assistir');
+      await chooseDay('Quinta-feira, Dezembro 17, 2026');
+
+      await vi.advanceTimersByTimeAsync(11 * 60_000);
+      expect(field()!.value).toBe('17/12/2026');
+    });
+  });
+
   describe('time field', () => {
     const field = () =>
       (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('#event-time');
     const options = () => Array.from(document.querySelectorAll<HTMLElement>('li[role=option]'));
     const optionTexts = () => options().map((option) => option.textContent?.trim());
 
-    const chooseTime = async (label: string) => {
+    const openOptions = async () => {
       field()!.click();
-      await fixture.whenStable();
+      await settle();
+    };
+
+    const chooseTime = async (label: string) => {
+      await openOptions();
       options()
         .find((option) => option.textContent?.trim() === label)!
         .click();
-      await fixture.whenStable();
+      await settle();
     };
 
-    beforeEach(() => {
+    beforeEach(async () => {
       Element.prototype.scrollIntoView ??= () => undefined;
+      await openAt(new Date(2026, 11, 15, 20, 10));
     });
+
+    afterEach(() => vi.useRealTimers());
 
     it('should appear only after a type is chosen', async () => {
       expect(field()).toBeNull();
 
-      await clickOption('Assistir');
+      await chooseType('Assistir');
       expect(field()).not.toBeNull();
     });
 
     it('should start with any time', async () => {
-      await clickOption('Assistir');
+      await chooseType('Assistir');
 
       expect(field()!.textContent?.trim()).toBe('Qualquer horário');
     });
 
-    it('should offer any time and every half hour of the day', async () => {
-      await clickOption('Assistir');
-      field()!.click();
-      await fixture.whenStable();
+    it('should offer any time and every half hour of a later day', async () => {
+      await chooseType('Assistir');
+      await chooseDay('Quarta-feira, Dezembro 16, 2026');
+      await openOptions();
 
       expect(optionTexts()).toHaveLength(49);
       expect(optionTexts().slice(0, 4)).toEqual(['Qualquer horário', '00:00', '00:30', '01:00']);
       expect(optionTexts().at(-1)).toBe('23:30');
     });
 
+    it('should offer only the times from now on when the date is the current day', async () => {
+      await chooseType('Assistir');
+      await openOptions();
+
+      expect(optionTexts()).toEqual([
+        'Qualquer horário',
+        '20:30',
+        '21:00',
+        '21:30',
+        '22:00',
+        '22:30',
+        '23:00',
+        '23:30',
+      ]);
+    });
+
+    it('should offer the current time until its minute ends', async () => {
+      await chooseType('Assistir');
+      vi.setSystemTime(new Date(2026, 11, 15, 20, 30, 50));
+      await vi.advanceTimersByTimeAsync(2_000);
+      await openOptions();
+      expect(optionTexts()[1]).toBe('20:30');
+
+      await vi.advanceTimersByTimeAsync(10_000);
+      await openOptions();
+      expect(optionTexts()[1]).toBe('21:00');
+    });
+
+    it('should offer only any time after the last half hour of the current day', async () => {
+      await openAt(new Date(2026, 11, 15, 23, 31));
+      await chooseType('Assistir');
+      await openOptions();
+
+      expect(optionTexts()).toEqual(['Qualquer horário']);
+    });
+
+    it('should offer only the times from now on after midnight', async () => {
+      await openAt(new Date(2026, 11, 15, 23, 50));
+      await chooseType('Assistir');
+      await vi.advanceTimersByTimeAsync(41 * 60_000);
+      await openOptions();
+
+      expect(optionTexts().slice(0, 2)).toEqual(['Qualquer horário', '01:00']);
+    });
+
+    it('should close the list when one of its times passes', async () => {
+      await chooseType('Assistir');
+      await vi.advanceTimersByTimeAsync(20 * 60_000);
+      await openOptions();
+      expect(field()!.getAttribute('aria-expanded')).toBe('true');
+
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(field()!.getAttribute('aria-expanded')).toBe('false');
+      expect(options()).toEqual([]);
+    });
+
+    it('should go back to any time when the chosen time passes', async () => {
+      await chooseType('Assistir');
+      await chooseTime('20:30');
+
+      await vi.advanceTimersByTimeAsync(15 * 60_000);
+      expect(field()!.textContent?.trim()).toBe('20:30');
+
+      await vi.advanceTimersByTimeAsync(10 * 60_000);
+      expect(field()!.textContent?.trim()).toBe('Qualquer horário');
+      expect(fixture.componentInstance['time']()).toBeNull();
+    });
+
+    it('should keep the chosen time in another date only when it has not passed', async () => {
+      await chooseType('Assistir');
+      await chooseDay('Quarta-feira, Dezembro 16, 2026');
+      await chooseTime('22:00');
+
+      await chooseDay('Terça-feira, Dezembro 15, 2026');
+      expect(field()!.textContent?.trim()).toBe('22:00');
+
+      await chooseDay('Quarta-feira, Dezembro 16, 2026');
+      await chooseTime('08:00');
+
+      await chooseDay('Terça-feira, Dezembro 15, 2026');
+      expect(field()!.textContent?.trim()).toBe('Qualquer horário');
+      expect(fixture.componentInstance['time']()).toBeNull();
+    });
+
     it('should go back to any time after a time is chosen', async () => {
-      await clickOption('Assistir');
+      await chooseType('Assistir');
 
       await chooseTime('20:30');
       expect(field()!.textContent?.trim()).toBe('20:30');
@@ -121,10 +333,10 @@ describe('CreateEvent', () => {
     });
 
     it('should keep the chosen time when the type changes', async () => {
-      await clickOption('Assistir');
+      await chooseType('Assistir');
       await chooseTime('20:30');
 
-      await clickOption('Jogar');
+      await chooseType('Jogar');
       expect(field()!.textContent?.trim()).toBe('20:30');
     });
   });
@@ -134,14 +346,6 @@ describe('CreateEvent', () => {
     const field = () => element().querySelector<HTMLInputElement>('#catalog-search');
     const options = () =>
       Array.from(element().querySelectorAll<HTMLElement>('li.p-autocomplete-option'));
-    const settle = () => vi.advanceTimersByTimeAsync(600);
-
-    const chooseType = async (label: string) => {
-      optionButtons()
-        .find((button) => button.textContent?.trim() === label)!
-        .click();
-      await settle();
-    };
 
     const typeText = (text: string) => {
       field()!.value = text;

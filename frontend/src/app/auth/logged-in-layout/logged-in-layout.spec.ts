@@ -52,7 +52,7 @@ describe('LoggedInLayout', () => {
   it('should show an icon for a user without an avatar', async () => {
     await logIn(null);
 
-    expect(element().querySelector('img')).toBeNull();
+    expect(menuButton().querySelector('img')).toBeNull();
     expect(menuButton().querySelector('p-avatar .pi-user')).not.toBeNull();
   });
 
@@ -62,6 +62,25 @@ describe('LoggedInLayout', () => {
     const brand = element().querySelector('header a')!;
     expect(brand.textContent?.trim()).toBe('Linkup');
     expect(brand.getAttribute('href')).toBe('/events/new');
+  });
+
+  it('should credit both sources in the footer', async () => {
+    await logIn(null);
+
+    const footer = element().querySelector('footer')!;
+    const sources = Array.from(footer.querySelectorAll('dt')).map((term) => ({
+      content: term.textContent?.trim(),
+      link: term.nextElementSibling?.querySelector('a')?.getAttribute('href'),
+    }));
+    expect(footer.querySelector('h2')?.textContent).toBe('Créditos');
+    expect(sources).toEqual([
+      { content: 'Jogos:', link: 'https://www.igdb.com' },
+      { content: 'Filmes e séries:', link: 'https://www.themoviedb.org' },
+    ]);
+    expect(footer.querySelector('img')?.alt).toBe('TMDB');
+    expect(footer.querySelector('dl + [lang=en]')?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+      'This product uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.',
+    );
   });
 
   it('should show the name and the logout only in the menu', async () => {

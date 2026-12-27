@@ -321,16 +321,4 @@ describe('ItemSuggestions', () => {
     await settle();
     expect(field()!.value).toBe('busca');
   });
-
-  it('should always credit both sources', async () => {
-    const credits = () => element().querySelector('footer')!;
-    for (const type of ['WATCH', 'PLAY'] as const) {
-      await setType(type);
-      expect(credits().querySelector('img')?.alt).toBe('TMDB');
-      expect(credits().textContent).toContain(
-        'not endorsed, certified, or otherwise approved by TMDB',
-      );
-      expect(credits().querySelector('p a')?.getAttribute('href')).toBe('https://www.igdb.com');
-    }
-  });
 });

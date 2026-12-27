@@ -8,6 +8,7 @@ import { Message } from 'primeng/message';
 import { Auth } from '../../core/auth/auth';
 
 @Component({
+  host: { class: 'flex min-h-dvh flex-col' },
   imports: [Avatar, ButtonDirective, Menu, Message, RouterLink, RouterOutlet],
   selector: 'app-logged-in-layout',
   templateUrl: './logged-in-layout.html',

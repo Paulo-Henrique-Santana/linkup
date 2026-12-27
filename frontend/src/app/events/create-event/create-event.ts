@@ -15,8 +15,8 @@ import { Select } from 'primeng/select';
 import { SelectButton } from 'primeng/selectbutton';
 import { interval, map } from 'rxjs';
 import { CatalogItem } from '../catalog-item';
-import { CatalogSearch } from '../catalog-search/catalog-search';
 import { EventType } from '../event-type';
+import { ItemSuggestions } from '../item-suggestions/item-suggestions';
 
 interface EventTypeOption {
   value: EventType;
@@ -49,7 +49,7 @@ const HALF_HOURS = Array.from({ length: 48 }, (_, index) => {
 });
 
 @Component({
-  imports: [Card, CatalogSearch, DatePicker, FormsModule, Select, SelectButton],
+  imports: [Card, DatePicker, FormsModule, ItemSuggestions, Select, SelectButton],
   selector: 'app-create-event',
   templateUrl: './create-event.html',
 })
@@ -61,10 +61,7 @@ export class CreateEvent {
 
   protected readonly type = signal<EventType | null>(null);
 
-  protected readonly catalogItem = linkedSignal<EventType | null, CatalogItem | null>({
-    source: this.type,
-    computation: () => null,
-  });
+  protected readonly suggestedItems = signal<CatalogItem[]>([]);
 
   private readonly now = toSignal(interval(CLOCK_REFRESH_MS).pipe(map(currentMinute)), {
     initialValue: currentMinute(),

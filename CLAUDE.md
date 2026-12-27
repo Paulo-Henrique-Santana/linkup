@@ -152,7 +152,7 @@ External APIs, used to search for what the group will watch or play:
 
 The overviews that exist only in English (all the games, and the movies and series without a pt-BR overview on TMDB) are translated to pt-BR with [Azure AI Translator](https://learn.microsoft.com/en-us/azure/ai-services/translator/text-translation/2026-06-06/translate-api), on the free F0 tier (2 million characters per month):
 
-- The search marks these items with `overviewInEnglish`, and the frontend asks for the translation only of the selected one.
+- The search marks these items with `overviewInEnglish`, and the frontend asks for the translation only of the ones the user suggests.
 - `/api/catalog/{kind}/{id}/translated-overview` reads the text from TMDB or IGDB by ID and never accepts text from the client, so it cannot be used as an open translator. It returns 404 when there is nothing to translate, such as a movie with a pt-BR overview.
 - Each text is translated once and saved in `catalog_translation`, identified by the hash of the original text. A changed overview is translated again. Every translation request first deletes the translations older than 5 months, because TMDB does not allow keeping its data for more than 6. There is no scheduled cleanup.
 - When the translation fails (no key, used quota, timeout), nothing is saved and the frontend shows the original text in English.

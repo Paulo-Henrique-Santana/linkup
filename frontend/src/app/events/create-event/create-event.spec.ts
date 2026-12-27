@@ -83,15 +83,16 @@ describe('CreateEvent', () => {
 
   it('should show the search field only after a type is chosen', async () => {
     const label = () =>
-      (fixture.nativeElement as HTMLElement).querySelector('label[for=catalog-search]')
-        ?.textContent;
+      (fixture.nativeElement as HTMLElement)
+        .querySelector('label[for=catalog-search]')
+        ?.textContent?.trim();
     expect(label()).toBeUndefined();
 
     await clickOption('Assistir');
-    expect(label()).toBe('O que vocês vão assistir?');
+    expect(label()).toMatch(/^O que você sugere assistir\?/);
 
     await clickOption('Jogar');
-    expect(label()).toBe('O que vocês vão jogar?');
+    expect(label()).toMatch(/^O que você sugere jogar\?/);
   });
 
   describe('date field', () => {
@@ -360,7 +361,7 @@ describe('CreateEvent', () => {
 
     afterEach(() => vi.useRealTimers());
 
-    it('should discard the selected item', async () => {
+    it('should keep the suggested items', async () => {
       typeText('matrix');
       await settle();
       TestBed.inject(HttpTestingController)
@@ -382,11 +383,12 @@ describe('CreateEvent', () => {
       expect(element().textContent).toContain('Filme · 1999');
 
       await chooseType('Jogar');
-      expect(element().textContent).not.toContain('Matrix');
+      expect(element().textContent).toContain('Filme · 1999');
       expect(field()!.value).toBe('');
 
       await chooseType('Assistir');
-      expect(element().textContent).not.toContain('Matrix');
+      expect(element().textContent).toContain('Filme · 1999');
+      expect(fixture.componentInstance['suggestedItems']()).toHaveLength(1);
     });
 
     it('should cancel the search that was about to start', async () => {

@@ -27,6 +27,19 @@ export class ItemDetails {
     this.details.hasValue() ? toItemDetailsView(this.details.value()) : null,
   );
 
+  readonly empty = computed(() => {
+    const view = this.view();
+    return (
+      !!view &&
+      !view.facts &&
+      !view.rating &&
+      !view.tags.length &&
+      !view.portuguese &&
+      !view.trailerUrl &&
+      !view.storeLinks.length
+    );
+  });
+
   protected readonly status = computed(() => {
     if (this.details.isLoading()) {
       return 'Carregando detalhes...';

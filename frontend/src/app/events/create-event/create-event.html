@@ -11,7 +11,7 @@
 
   <p-card class="border border-surface">
     <div class="flex flex-col gap-4">
-      <h2 id="event-type-label" class="font-medium">O que vocês vão fazer?</h2>
+      <h2 id="event-type-label" class="font-medium">O que você quer sugerir?</h2>
       <p-selectbutton
         [options]="typeOptions"
         optionLabel="label"
@@ -30,16 +30,9 @@
     </div>
   </p-card>
 
-  @if (type()) {
+  @if (type(); as type) {
     <p-card class="border border-surface">
-      @switch (type()) {
-        @case ('WATCH') {
-          <app-catalog-search type="WATCH" [(selected)]="catalogItem" />
-        }
-        @case ('PLAY') {
-          <app-catalog-search type="PLAY" [(selected)]="catalogItem" />
-        }
-      }
+      <app-item-suggestions [type]="type" [(items)]="suggestedItems" />
     </p-card>
 
     <p-card class="border border-surface">

@@ -1,0 +1,80 @@
+<app-item-poster class="w-14" [imageUrl]="item().imageUrl" />
+<div class="flex min-w-0 flex-1 flex-col gap-1">
+  <div class="-mr-2 flex items-start">
+    <div class="min-w-0 flex-1">
+      <p class="font-medium wrap-break-word">{{ item().title }}</p>
+      <p class="text-sm text-muted-color">{{ description() }}</p>
+    </div>
+    <button
+      #toggleButton
+      pButton
+      type="button"
+      class="size-9 shrink-0 p-0"
+      severity="secondary"
+      variant="text"
+      rounded
+      attr.aria-label="Detalhes de {{ item().title }}, {{ description() }}"
+      [attr.aria-expanded]="expanded()"
+      [attr.aria-controls]="detailsId()"
+      (click)="toggle.emit()"
+    >
+      <i
+        class="pi"
+        [class]="expanded() ? 'pi-chevron-up' : 'pi-chevron-down'"
+        aria-hidden="true"
+      ></i>
+    </button>
+    <button
+      pButton
+      type="button"
+      class="size-9 shrink-0 p-0"
+      severity="secondary"
+      variant="text"
+      rounded
+      attr.aria-label="Remover {{ item().title }}, {{ description() }}"
+      (click)="$event.detail < 2 && remove.emit()"
+    >
+      <i class="pi pi-times" aria-hidden="true"></i>
+    </button>
+  </div>
+  <div [id]="detailsId()" [hidden]="!expanded()" class="flex flex-col gap-1">
+    <app-item-details #details class="mb-1" [item]="item()" />
+    <span role="status" class="sr-only">{{ translationStatus() }}</span>
+    @if (translation.isLoading()) {
+      <div aria-hidden="true" class="flex flex-col gap-2">
+        <p-skeleton height="1rem" />
+        <p-skeleton height="1rem" />
+        <p-skeleton width="60%" height="1rem" />
+      </div>
+    } @else if (item().overview) {
+      <p
+        #overview
+        [id]="overviewId()"
+        class="text-sm wrap-break-word text-muted-color"
+        [class.line-clamp-3]="!overviewExpanded()"
+        [attr.lang]="translation.error() ? 'en' : null"
+      >
+        {{ translation.hasValue() ? translation.value().overview : item().overview }}
+      </p>
+      @if (overviewExpanded() || overviewTruncated()) {
+        <button
+          pButton
+          type="button"
+          class="self-start p-0"
+          variant="link"
+          size="small"
+          [attr.aria-controls]="overviewId()"
+          [attr.aria-expanded]="overviewExpanded()"
+          (click)="toggleOverview()"
+        >
+          {{ overviewExpanded() ? 'Ver menos' : 'Ver mais' }}
+        </button>
+      }
+      @if (translation.hasValue()) {
+        <p class="text-xs text-muted-color">Traduzido automaticamente</p>
+      }
+    } @else if (details.empty()) {
+      <p class="text-sm text-muted-color">Sem mais informações.</p>
+    }
+  </div>
+</div>

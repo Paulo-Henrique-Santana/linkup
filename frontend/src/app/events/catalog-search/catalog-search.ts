@@ -1,16 +1,12 @@
-import { NgTemplateOutlet } from '@angular/common';
 import { httpResource } from '@angular/common/http';
 import {
-  afterNextRender,
   afterRenderEffect,
   Component,
   computed,
   ElementRef,
   inject,
-  Injector,
   input,
-  linkedSignal,
-  model,
+  output,
   Renderer2,
   signal,
   viewChild,
@@ -21,66 +17,33 @@ import {
   AutoCompleteCompleteEvent,
   AutoCompleteSelectEvent,
 } from 'primeng/autocomplete';
-import { ButtonDirective } from 'primeng/button';
-import { Skeleton } from 'primeng/skeleton';
-import { CatalogItem, CatalogItemKind } from '../catalog-item';
+import { CatalogItem, catalogItemKey, describeCatalogItem } from '../catalog-item';
 import { EventType } from '../event-type';
-import { ItemDetails } from '../item-details/item-details';
+import { ItemPoster } from '../item-poster/item-poster';
 
-const FIELD_TEXTS: Record<EventType, { label: string; placeholder: string }> = {
-  WATCH: { label: 'O que vocês vão assistir?', placeholder: 'Busque um filme, série ou anime' },
-  PLAY: { label: 'O que vocês vão jogar?', placeholder: 'Busque um jogo' },
-};
-
-const KIND_LABELS: Record<CatalogItemKind, string> = {
-  MOVIE: 'Filme',
-  SERIES: 'Série',
-  GAME: 'Jogo',
+const PLACEHOLDERS: Record<EventType, string> = {
+  WATCH: 'Busque um filme, série ou anime',
+  PLAY: 'Busque um jogo',
 };
 
 @Component({
-  imports: [AutoComplete, ButtonDirective, FormsModule, ItemDetails, NgTemplateOutlet, Skeleton],
+  imports: [AutoComplete, FormsModule, ItemPoster],
   selector: 'app-catalog-search',
   templateUrl: './catalog-search.html',
 })
 export class CatalogSearch {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
-  private readonly injector = inject(Injector);
   private readonly autocomplete = viewChild(AutoComplete);
-  private readonly overview = viewChild<ElementRef<HTMLElement>>('overview');
 
   readonly type = input.required<EventType>();
-  readonly selected = model<CatalogItem | null>(null);
+  readonly chosen = input<CatalogItem[]>([]);
+  readonly itemSelect = output<CatalogItem>();
 
   protected readonly minQueryLength = 2;
   protected readonly text = signal<string | CatalogItem>('');
-  protected readonly fieldTexts = computed(() => FIELD_TEXTS[this.type()]);
+  protected readonly placeholder = computed(() => PLACEHOLDERS[this.type()]);
 
-  protected readonly overviewExpanded = linkedSignal({
-    source: this.selected,
-    computation: () => false,
-  });
-  protected readonly overviewTruncated = linkedSignal({
-    source: this.selected,
-    computation: () => false,
-  });
-
-  protected readonly translation = httpResource<{ overview: string }>(() => {
-    const item = this.selected();
-    return item?.overviewInEnglish
-      ? `/api/catalog/${item.kind}/${item.externalId}/translated-overview`
-      : undefined;
-  });
-
-  protected readonly translationStatus = computed(() => {
-    if (this.translation.isLoading()) {
-      return 'Traduzindo a descrição...';
-    }
-    if (this.translation.error()) {
-      return 'Descrição disponível só em inglês';
-    }
-    return this.translation.hasValue() ? 'Descrição traduzida' : '';
-  });
+  private readonly chosenKeys = computed(() => new Set(this.chosen().map(catalogItemKey)));
 
   private readonly query = signal('');
 
@@ -110,7 +73,12 @@ export class CatalogSearch {
     if (count === 0) {
       return this.emptyMessage();
     }
-    return count === 1 ? '1 resultado' : `${count} resultados`;
+    const results = count === 1 ? '1 resultado' : `${count} resultados`;
+    const chosenCount = this.suggestions().filter(this.isChosen).length;
+    if (chosenCount === 0) {
+      return results;
+    }
+    return `${results}, ${chosenCount} já ${chosenCount === 1 ? 'sugerido' : 'sugeridos'}`;
   });
 
   constructor() {
@@ -121,18 +89,10 @@ export class CatalogSearch {
       this.suggestions();
       this.autocomplete()?.overlayViewChild()?.alignOverlay();
     });
-    afterRenderEffect((onCleanup) => {
-      this.selected();
-      const overview = this.overview()?.nativeElement;
-      if (!overview || this.overviewExpanded()) {
-        return;
-      }
-      const observer = new ResizeObserver(() =>
-        this.overviewTruncated.set(overview.scrollHeight > overview.clientHeight),
-      );
-      observer.observe(overview);
-      onCleanup(() => observer.disconnect());
-    });
+  }
+
+  focus(): void {
+    this.host.querySelector('input')?.focus();
   }
 
   protected search(event: AutoCompleteCompleteEvent): void {
@@ -145,24 +105,17 @@ export class CatalogSearch {
   }
 
   protected select(event: AutoCompleteSelectEvent): void {
-    this.selected.set(event.value);
-    this.focusAfterRender('#catalog-change');
+    if (!this.isChosen(event.value)) {
+      this.itemSelect.emit(event.value);
+    }
   }
 
-  protected change(): void {
-    this.selected.set(null);
-    this.text.set('');
-    this.query.set('');
-    this.focusAfterRender('input');
-  }
-
-  protected toggleOverview(): void {
-    this.overviewExpanded.update((expanded) => !expanded);
-  }
+  protected readonly isChosen = (item: CatalogItem): boolean =>
+    this.chosenKeys().has(catalogItemKey(item));
 
   protected describe(item: CatalogItem): string {
-    const kind = KIND_LABELS[item.kind];
-    return item.releaseYear ? `${kind} · ${item.releaseYear}` : kind;
+    const description = describeCatalogItem(item);
+    return this.isChosen(item) ? `${description} · Já sugerido` : description;
   }
 
   protected readonly optionLabel = (item: CatalogItem): string =>
@@ -184,11 +137,5 @@ export class CatalogSearch {
     if (event.target.value.trim().length >= this.minQueryLength) {
       autocomplete.search(event, event.target.value, 'input');
     }
-  }
-
-  private focusAfterRender(selector: string): void {
-    afterNextRender(() => this.host.querySelector<HTMLElement>(selector)?.focus(), {
-      injector: this.injector,
-    });
   }
 }

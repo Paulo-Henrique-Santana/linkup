@@ -117,7 +117,7 @@
             "header": [{ "key": "X-XSRF-TOKEN", "value": "{{csrfToken}}" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"date\": \"2030-12-31\"\n}",
+              "raw": "{\n  \"date\": \"2030-12-31\",\n  \"suggestedTime\": \"20:30\",\n  \"suggestedItems\": [\n    { \"kind\": \"MOVIE\", \"externalId\": 603 },\n    { \"kind\": \"GAME\", \"externalId\": 126459 }\n  ]\n}",
               "options": { "raw": { "language": "json" } }
             },
             "url": {
@@ -125,7 +125,7 @@
               "host": ["{{baseUrl}}"],
               "path": ["events"]
             },
-            "description": "Creates an event open for voting, with the logged-in user as the creator. Returns 400 without a date or with a day that has passed in every time zone (UTC-12). The X-XSRF-TOKEN header must have the same value as the XSRF-TOKEN cookie."
+            "description": "Creates an event open for voting, with the logged-in user as the creator, and saves the time and the items they suggest, which are optional. Returns 400 without a date, with a day that has passed in every time zone (UTC-12), with more than 3 items to watch or 3 to play, with repeated items or with an item that is not in the catalog. Returns 503 when the catalog is unavailable. The items require TMDB_ACCESS_TOKEN (to watch) or IGDB_CLIENT_ID and IGDB_CLIENT_SECRET (to play) in backend/.env. The X-XSRF-TOKEN header must have the same value as the XSRF-TOKEN cookie."
           }
         }
       ]

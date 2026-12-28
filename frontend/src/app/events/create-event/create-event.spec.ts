@@ -193,9 +193,18 @@ describe('CreateEvent', () => {
       (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('#event-time');
     const options = () => Array.from(document.querySelectorAll<HTMLElement>('li[role=option]'));
     const optionTexts = () => options().map((option) => option.textContent?.trim());
+    const clearButton = () =>
+      (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(
+        '[role=button][aria-label="Limpar horário"]:not([aria-hidden=true])',
+      );
 
     const openOptions = async () => {
       field()!.click();
+      await settle();
+    };
+
+    const pressKey = async (code: string) => {
+      field()!.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true }));
       await settle();
     };
 
@@ -221,19 +230,28 @@ describe('CreateEvent', () => {
       expect(field()).not.toBeNull();
     });
 
-    it('should start with any time', async () => {
+    it('should ask for a suggestion', async () => {
       await chooseType('Assistir');
 
-      expect(field()!.textContent?.trim()).toBe('Qualquer horário');
+      const label = (fixture.nativeElement as HTMLElement).querySelector('label[for=event-time]');
+      expect(label?.textContent?.trim()).toBe('Que horas você sugere?');
     });
 
-    it('should offer any time and every half hour of a later day', async () => {
+    it('should start without a time', async () => {
+      await chooseType('Assistir');
+
+      expect(field()!.textContent?.trim()).toBe('Opcional');
+      expect(clearButton()).toBeNull();
+      expect(fixture.componentInstance['time']()).toBeNull();
+    });
+
+    it('should offer every half hour of a later day', async () => {
       await chooseType('Assistir');
       await chooseDay('Quarta-feira, Dezembro 16, 2026');
       await openOptions();
 
-      expect(optionTexts()).toHaveLength(49);
-      expect(optionTexts().slice(0, 4)).toEqual(['Qualquer horário', '00:00', '00:30', '01:00']);
+      expect(optionTexts()).toHaveLength(48);
+      expect(optionTexts().slice(0, 3)).toEqual(['00:00', '00:30', '01:00']);
       expect(optionTexts().at(-1)).toBe('23:30');
     });
 
@@ -242,7 +260,6 @@ describe('CreateEvent', () => {
       await openOptions();
 
       expect(optionTexts()).toEqual([
-        'Qualquer horário',
         '20:30',
         '21:00',
         '21:30',
@@ -258,19 +275,27 @@ describe('CreateEvent', () => {
       vi.setSystemTime(new Date(2026, 11, 15, 20, 30, 50));
       await vi.advanceTimersByTimeAsync(2_000);
       await openOptions();
-      expect(optionTexts()[1]).toBe('20:30');
+      expect(optionTexts()[0]).toBe('20:30');
 
       await vi.advanceTimersByTimeAsync(10_000);
       await openOptions();
-      expect(optionTexts()[1]).toBe('21:00');
+      expect(optionTexts()[0]).toBe('21:00');
     });
 
-    it('should offer only any time after the last half hour of the current day', async () => {
-      await openAt(new Date(2026, 11, 15, 23, 31));
+    it('should tell when the current day has no times left', async () => {
+      await openAt(new Date(2026, 11, 15, 23, 20));
       await chooseType('Assistir');
-      await openOptions();
+      await chooseTime('23:30');
 
-      expect(optionTexts()).toEqual(['Qualquer horário']);
+      await vi.advanceTimersByTimeAsync(11 * 60_000);
+      expect(field()!.textContent?.trim()).toBe('Opcional');
+      expect(fixture.componentInstance['time']()).toBeNull();
+
+      await openOptions();
+      expect(options()).toEqual([]);
+      expect(document.querySelector('.p-select-empty-message')?.textContent?.trim()).toBe(
+        'Não há mais horários para hoje',
+      );
     });
 
     it('should offer only the times from now on after midnight', async () => {
@@ -279,7 +304,7 @@ describe('CreateEvent', () => {
       await vi.advanceTimersByTimeAsync(41 * 60_000);
       await openOptions();
 
-      expect(optionTexts().slice(0, 2)).toEqual(['Qualquer horário', '01:00']);
+      expect(optionTexts()[0]).toBe('01:00');
     });
 
     it('should close the list when one of its times passes', async () => {
@@ -293,7 +318,7 @@ describe('CreateEvent', () => {
       expect(options()).toEqual([]);
     });
 
-    it('should go back to any time when the chosen time passes', async () => {
+    it('should clear the chosen time when it passes', async () => {
       await chooseType('Assistir');
       await chooseTime('20:30');
 
@@ -301,7 +326,7 @@ describe('CreateEvent', () => {
       expect(field()!.textContent?.trim()).toBe('20:30');
 
       await vi.advanceTimersByTimeAsync(10 * 60_000);
-      expect(field()!.textContent?.trim()).toBe('Qualquer horário');
+      expect(field()!.textContent?.trim()).toBe('Opcional');
       expect(fixture.componentInstance['time']()).toBeNull();
     });
 
@@ -317,19 +342,46 @@ describe('CreateEvent', () => {
       await chooseTime('08:00');
 
       await chooseDay('Terça-feira, Dezembro 15, 2026');
-      expect(field()!.textContent?.trim()).toBe('Qualquer horário');
+      expect(field()!.textContent?.trim()).toBe('Opcional');
       expect(fixture.componentInstance['time']()).toBeNull();
     });
 
-    it('should go back to any time after a time is chosen', async () => {
+    it('should clear the chosen time with the clear button', async () => {
+      document.body.append(fixture.nativeElement);
       await chooseType('Assistir');
-
       await chooseTime('20:30');
       expect(field()!.textContent?.trim()).toBe('20:30');
       expect(fixture.componentInstance['time']()).toBe('20:30');
 
-      await chooseTime('Qualquer horário');
-      expect(field()!.textContent?.trim()).toBe('Qualquer horário');
+      field()!.blur();
+      clearButton()!.click();
+      await settle();
+      expect(document.activeElement).toBe(field());
+      expect(field()!.textContent?.trim()).toBe('Opcional');
+      expect(field()!.getAttribute('aria-expanded')).toBe('false');
+      expect(clearButton()).toBeNull();
+      expect(fixture.componentInstance['time']()).toBeNull();
+    });
+
+    it('should clear the chosen time with the Delete key', async () => {
+      await chooseType('Assistir');
+      await chooseTime('20:30');
+
+      await pressKey('Delete');
+      expect(field()!.textContent?.trim()).toBe('Opcional');
+      expect(fixture.componentInstance['time']()).toBeNull();
+    });
+
+    it('should not choose the time again after clearing it with the list open', async () => {
+      await chooseType('Assistir');
+      await chooseTime('20:30');
+      await openOptions();
+
+      await pressKey('Delete');
+      expect(field()!.getAttribute('aria-expanded')).toBe('false');
+
+      await pressKey('Tab');
+      expect(field()!.textContent?.trim()).toBe('Opcional');
       expect(fixture.componentInstance['time']()).toBeNull();
     });
 

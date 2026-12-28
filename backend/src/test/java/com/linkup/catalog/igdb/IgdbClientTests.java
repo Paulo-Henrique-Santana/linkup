@@ -262,13 +262,16 @@ class IgdbClientTests {
 	void mapsTheDetailsOfAGame() {
 		respondWithToken("token-1");
 		expectRequest("token-1").andExpect(header("Client-ID", "test-id")).andExpect(content().string("""
-				fields summary,total_rating,total_rating_count,genres.name,themes.name,game_modes.name,
+				fields name,cover.image_id,first_release_date,
+					summary,total_rating,total_rating_count,genres.name,themes.name,game_modes.name,
 					multiplayer_modes.onlinemax,multiplayer_modes.onlinecoopmax,
 					language_supports.language.locale,language_supports.language_support_type,
 					videos.name,videos.video_id,websites.type,websites.url;
 				where id = 212089;
 				""")).andRespond(withGames("""
-				{"id": 212089, "summary": "A co-op horror.", "total_rating": 75.5, "total_rating_count": 225,
+				{"id": 212089, "name": "Lethal Company", "cover": {"id": 9, "image_id": "co7mgh"},
+					"first_release_date": 1698019200, "summary": "A co-op horror.", "total_rating": 75.5,
+					"total_rating_count": 225,
 					"genres": [{"id": 31, "name": "Adventure"}, {"id": 999, "name": "New genre"}],
 					"themes": [{"id": 19, "name": "Horror"}, {"id": 999, "name": "New theme"}],
 					"game_modes": [{"id": 3, "name": "Co-operative"}, {"id": 999, "name": "New mode"}],
@@ -283,7 +286,8 @@ class IgdbClientTests {
 					"websites": [{"id": 1, "type": 13, "url": "https://store/steam"}]}
 				"""));
 
-		assertThat(client.findDetails(CatalogItemKind.GAME, 212089)).contains(new CatalogGameDetails("A co-op horror.", 7.55,
+		assertThat(client.findDetails(CatalogItemKind.GAME, 212089)).contains(new CatalogGameDetails("Lethal Company",
+				2023, "https://images.igdb.com/igdb/image/upload/t_cover_small_2x/co7mgh.jpg", "A co-op horror.", 7.55,
 				225, List.of("Aventura", "New genre"), List.of("Terror", "New theme"),
 				List.of("Cooperativo", "New mode"), 4,
 				List.of(CatalogLanguageSupport.SUBTITLES, CatalogLanguageSupport.INTERFACE),
@@ -294,10 +298,10 @@ class IgdbClientTests {
 	@Test
 	void leavesOutTheDetailsIgdbDoesNotKnow() {
 		respondWithToken("token-1");
-		expectRequest("token-1").andRespond(withGames("{\"id\": 1}"));
+		expectRequest("token-1").andRespond(withGames("{\"id\": 1, \"name\": \"Unreleased\"}"));
 
-		assertThat(client.findDetails(CatalogItemKind.GAME, 1)).contains(new CatalogGameDetails(null, null, 0,
-				List.of(), List.of(), List.of(), null, List.of(), null, List.of()));
+		assertThat(client.findDetails(CatalogItemKind.GAME, 1)).contains(new CatalogGameDetails("Unreleased", null,
+				null, null, null, 0, List.of(), List.of(), List.of(), null, List.of(), null, List.of()));
 	}
 
 	@ParameterizedTest

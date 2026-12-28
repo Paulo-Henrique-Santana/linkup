@@ -125,7 +125,8 @@ class TmdbClientTests {
 		server.expect(requestTo(DETAILS_URL.formatted("movie/603")))
 			.andExpect(header("Authorization", "Bearer test-token"))
 			.andRespond(withSuccess("""
-					{"id": 603, "vote_average": 8.268, "vote_count": 29604, "runtime": 136, "status": "In Production",
+					{"id": 603, "title": "Matrix", "release_date": "1999-03-31", "poster_path": "/matrix.jpg",
+						"vote_average": 8.268, "vote_count": 29604, "runtime": 136, "status": "In Production",
 						"genres": [{"id": 28, "name": "Ação"}, {"id": 878, "name": "Ficção científica"}],
 						"videos": {"results": [
 							{"iso_639_1": "pt", "iso_3166_1": "BR", "site": "YouTube", "type": "Trailer",
@@ -134,32 +135,38 @@ class TmdbClientTests {
 					""", MediaType.APPLICATION_JSON));
 
 		assertThat(client.findDetails(CatalogItemKind.MOVIE, 603))
-			.contains(new CatalogWatchDetails(null, 8.268, 29604, List.of("Ação", "Ficção científica"), 136, null, null, null,
+			.contains(new CatalogWatchDetails("Matrix", 1999, "https://image.tmdb.org/t/p/w185/matrix.jpg", null, 8.268,
+					29604, List.of("Ação", "Ficção científica"), 136, null, null, null,
 					"https://www.youtube.com/watch?v=matrix"));
 	}
 
 	@Test
 	void mapsTheDetailsOfASeriesTranslatingTheGenresTmdbLeavesInEnglish() {
 		server.expect(requestTo(DETAILS_URL.formatted("tv/1396"))).andRespond(withSuccess("""
-				{"id": 1396, "vote_average": 8.96, "vote_count": 19389, "number_of_seasons": 5,
+				{"id": 1396, "name": "Breaking Bad", "first_air_date": "2008-01-20", "poster_path": "/breaking.jpg",
+					"vote_average": 8.96, "vote_count": 19389, "number_of_seasons": 5,
 					"number_of_episodes": 62, "status": "Ended", "episode_run_time": [],
 					"genres": [{"id": 18, "name": "Drama"}, {"id": 10765, "name": "Sci-Fi & Fantasy"}],
 					"videos": {"results": []}}
 				""", MediaType.APPLICATION_JSON));
 
 		assertThat(client.findDetails(CatalogItemKind.SERIES, 1396))
-			.contains(new CatalogWatchDetails(null, 8.96, 19389, List.of("Drama", "Ficção científica e fantasia"), null, 5, 62,
+			.contains(new CatalogWatchDetails("Breaking Bad", 2008, "https://image.tmdb.org/t/p/w185/breaking.jpg", null,
+					8.96, 19389, List.of("Drama", "Ficção científica e fantasia"), null, 5, 62,
 					CatalogSeriesStatus.ENDED, null));
 	}
 
 	@Test
 	void leavesOutTheDetailsTmdbDoesNotKnow() {
 		server.expect(requestTo(DETAILS_URL.formatted("movie/1")))
-			.andRespond(withSuccess("{\"id\": 1, \"vote_average\": 0.0, \"vote_count\": 0, \"runtime\": 0, \"genres\": []}",
-					MediaType.APPLICATION_JSON));
+			.andRespond(withSuccess("""
+					{"id": 1, "title": "Matrix", "release_date": "", "poster_path": null, "vote_average": 0.0,
+						"vote_count": 0, "runtime": 0, "genres": []}
+					""", MediaType.APPLICATION_JSON));
 
 		assertThat(client.findDetails(CatalogItemKind.MOVIE, 1))
-			.contains(new CatalogWatchDetails(null, null, 0, List.of(), null, null, null, null, null));
+			.contains(new CatalogWatchDetails("Matrix", null, null, null, null, 0, List.of(), null, null, null, null,
+					null));
 	}
 
 	@ParameterizedTest

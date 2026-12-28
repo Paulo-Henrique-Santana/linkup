@@ -61,11 +61,15 @@ class CatalogControllerTests {
 	@Test
 	void returnsTheDetailsOfASeries() {
 		given(catalogService.findDetails(CatalogItemKind.SERIES, 1396))
-			.willReturn(Optional.of(new CatalogWatchDetails("A chemistry teacher.", 8.9, 19389,
-					List.of("Drama", "Crime"), null, 5, 62, CatalogSeriesStatus.ENDED, "https://video/trailer")));
+			.willReturn(Optional.of(new CatalogWatchDetails("Breaking Bad", 2008, "https://image/poster",
+					"A chemistry teacher.", 8.9, 19389, List.of("Drama", "Crime"), null, 5, 62, CatalogSeriesStatus.ENDED,
+					"https://video/trailer")));
 
 		assertThat(mvc.get().uri("/catalog/SERIES/1396")).hasStatusOk().bodyJson().isStrictlyEqualTo("""
 				{
+					"title": "Breaking Bad",
+					"releaseYear": 2008,
+					"imageUrl": "https://image/poster",
 					"overviewToTranslate": "A chemistry teacher.",
 					"rating": 8.9,
 					"ratingCount": 19389,
@@ -82,12 +86,16 @@ class CatalogControllerTests {
 	@Test
 	void returnsTheDetailsOfAGame() {
 		given(catalogService.findDetails(CatalogItemKind.GAME, 212089)).willReturn(Optional.of(new CatalogGameDetails(
-				"A co-op horror.", 7.6, 225, List.of("Aventura"), List.of("Terror"), List.of("Cooperativo"), 4,
+				"Lethal Company", 2023, "https://image/cover", "A co-op horror.", 7.6, 225, List.of("Aventura"),
+				List.of("Terror"), List.of("Cooperativo"), 4,
 				List.of(CatalogLanguageSupport.SUBTITLES, CatalogLanguageSupport.INTERFACE), "https://video/trailer",
 				List.of(new CatalogStoreLink(CatalogStore.STEAM, "https://store/game")))));
 
 		assertThat(mvc.get().uri("/catalog/GAME/212089")).hasStatusOk().bodyJson().isStrictlyEqualTo("""
 				{
+					"title": "Lethal Company",
+					"releaseYear": 2023,
+					"imageUrl": "https://image/cover",
 					"overviewToTranslate": "A co-op horror.",
 					"rating": 7.6,
 					"ratingCount": 225,

@@ -9,7 +9,6 @@ import java.nio.charset.StandardCharsets;
 import java.text.Normalizer;
 import java.time.Duration;
 import java.time.InstantSource;
-import java.time.ZoneOffset;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
@@ -52,7 +51,8 @@ class IgdbClient implements CatalogSource {
 			""";
 
 	private static final String DETAILS_QUERY = """
-			fields summary,total_rating,total_rating_count,genres.name,themes.name,game_modes.name,
+			fields name,cover.image_id,first_release_date,
+				summary,total_rating,total_rating_count,genres.name,themes.name,game_modes.name,
 				multiplayer_modes.onlinemax,multiplayer_modes.onlinecoopmax,
 				language_supports.language.locale,language_supports.language_support_type,
 				videos.name,videos.video_id,websites.type,websites.url;
@@ -64,8 +64,6 @@ class IgdbClient implements CatalogSource {
 
 	private static final ParameterizedTypeReference<List<IgdbGameDetails>> GAMES_DETAILS = new ParameterizedTypeReference<>() {
 	};
-
-	private static final String IMAGE_URL = "https://images.igdb.com/igdb/image/upload/t_cover_small_2x/%s.jpg";
 
 	private final IgdbProperties properties;
 
@@ -161,9 +159,8 @@ class IgdbClient implements CatalogSource {
 
 	private static CatalogItem toItem(IgdbGame game) {
 		return new CatalogItem(CatalogItemKind.GAME, game.id(), game.name(),
-				game.firstReleaseDate() == null ? null : game.firstReleaseDate().atZone(ZoneOffset.UTC).getYear(),
-				game.summary(), StringUtils.hasText(game.summary()),
-				game.cover() == null ? null : IMAGE_URL.formatted(game.cover().imageId()));
+				IgdbDetailsMapper.releaseYear(game.firstReleaseDate()), game.summary(),
+				StringUtils.hasText(game.summary()), IgdbDetailsMapper.imageUrl(game.cover()));
 	}
 
 }

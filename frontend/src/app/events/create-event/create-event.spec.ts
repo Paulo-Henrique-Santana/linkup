@@ -2,7 +2,28 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { PrimeNG } from 'primeng/config';
 import { linkupTranslation } from '../../translation';
+import { CatalogItem } from '../catalog-item';
 import { CreateEvent } from './create-event';
+
+const MATRIX: CatalogItem = {
+  kind: 'MOVIE',
+  externalId: 603,
+  title: 'Matrix',
+  releaseYear: 1999,
+  overview: null,
+  overviewInEnglish: false,
+  imageUrl: null,
+};
+
+const LETHAL_COMPANY: CatalogItem = {
+  kind: 'GAME',
+  externalId: 212089,
+  title: 'Lethal Company',
+  releaseYear: 2023,
+  overview: null,
+  overviewInEnglish: false,
+  imageUrl: null,
+};
 
 describe('CreateEvent', () => {
   let fixture: ComponentFixture<CreateEvent>;
@@ -427,11 +448,33 @@ describe('CreateEvent', () => {
       expect(button()).toBeDefined();
     });
 
-    it('should create the event on the current day by default', async () => {
+    it('should create the event on the current day and without suggestions by default', async () => {
       await chooseType('Assistir');
       await create();
 
-      expect(creation().request.body).toEqual({ date: '2026-12-15' });
+      expect(creation().request.body).toEqual({
+        date: '2026-12-15',
+        suggestedTime: null,
+        suggestedItems: [],
+      });
+    });
+
+    it('should create the event with the suggested time and items', async () => {
+      await chooseType('Assistir');
+      await chooseDay('Quinta-feira, Dezembro 17, 2026');
+      fixture.componentInstance['time'].set('20:30');
+      fixture.componentInstance['suggestedItems'].set([LETHAL_COMPANY, MATRIX]);
+      await create();
+      http.match(({ url }) => url.startsWith('/api/catalog/'));
+
+      expect(creation().request.body).toEqual({
+        date: '2026-12-17',
+        suggestedTime: '20:30',
+        suggestedItems: [
+          { kind: 'GAME', externalId: 212089 },
+          { kind: 'MOVIE', externalId: 603 },
+        ],
+      });
     });
 
     it('should create the event on the chosen day', async () => {
@@ -439,7 +482,7 @@ describe('CreateEvent', () => {
       await chooseDay('Quinta-feira, Dezembro 17, 2026');
       await create();
 
-      expect(creation().request.body).toEqual({ date: '2026-12-17' });
+      expect(creation().request.body).toMatchObject({ date: '2026-12-17' });
     });
 
     it('should create the event on the local day in a time zone ahead of UTC', async () => {
@@ -450,7 +493,7 @@ describe('CreateEvent', () => {
         await chooseType('Assistir');
         await create();
 
-        expect(creation().request.body).toEqual({ date: '2026-12-15' });
+        expect(creation().request.body).toMatchObject({ date: '2026-12-15' });
       } finally {
         vi.stubEnv('TZ', timeZone);
         vi.unstubAllEnvs();
@@ -462,17 +505,7 @@ describe('CreateEvent', () => {
       await chooseType('Assistir');
       await chooseDay('Quinta-feira, Dezembro 17, 2026');
       fixture.componentInstance['time'].set('20:30');
-      fixture.componentInstance['suggestedItems'].set([
-        {
-          kind: 'MOVIE',
-          externalId: 603,
-          title: 'Matrix',
-          releaseYear: 1999,
-          overview: null,
-          overviewInEnglish: false,
-          imageUrl: null,
-        },
-      ]);
+      fixture.componentInstance['suggestedItems'].set([MATRIX]);
       await settle();
       http.expectOne('/api/catalog/MOVIE/603').flush(null, { status: 503, statusText: 'Error' });
       await create();
@@ -500,10 +533,54 @@ describe('CreateEvent', () => {
       creation();
     });
 
+    it('should block the choices only while the creation is in progress', async () => {
+      const blocked = () =>
+        ['#catalog-search', '#event-date', '#event-time'].map(
+          (id) => !!element().querySelector(id)!.closest('[inert]'),
+        );
+      await chooseType('Assistir');
+      expect(blocked()).toEqual([false, false, false]);
+
+      await create();
+      expect(blocked()).toEqual([true, true, true]);
+      expect(button()!.closest('[inert]')).toBeNull();
+
+      creation().flush(null, { status: 500, statusText: 'Server Error' });
+      await settle();
+      expect(blocked()).toEqual([false, false, false]);
+    });
+
+    it.each([
+      [400, 'Uma das sugestões não está mais disponível. Remova-a e tente de novo.'],
+      [
+        503,
+        'Não foi possível consultar os filmes e jogos. Tente de novo em instantes ou remova as sugestões.',
+      ],
+    ])('should tell when the suggestions cause a failure with status %i', async (status, text) => {
+      await chooseType('Assistir');
+      fixture.componentInstance['suggestedItems'].set([MATRIX]);
+      await create();
+      http.expectOne('/api/catalog/MOVIE/603');
+      creation().flush(null, { status, statusText: 'Error' });
+      await settle();
+      expect(message()?.textContent?.trim()).toBe(text);
+
+      fixture.componentInstance['suggestedItems'].set([]);
+      await create();
+      creation().flush(null, { status, statusText: 'Error' });
+      await settle();
+      expect(message()?.textContent?.trim()).toBe(
+        'Não foi possível criar o evento. Tente de novo.',
+      );
+    });
+
     it('should keep the choices and allow another attempt when the creation fails', async () => {
       await chooseType('Assistir');
       await chooseDay('Quinta-feira, Dezembro 17, 2026');
+      fixture.componentInstance['time'].set('20:30');
+      fixture.componentInstance['suggestedItems'].set([MATRIX]);
       await create();
+      http.expectOne('/api/catalog/MOVIE/603');
       creation().flush(null, { status: 500, statusText: 'Server Error' });
       await settle();
 
@@ -514,7 +591,11 @@ describe('CreateEvent', () => {
 
       await create();
       expect(message()).toBeNull();
-      expect(creation().request.body).toEqual({ date: '2026-12-17' });
+      expect(creation().request.body).toEqual({
+        date: '2026-12-17',
+        suggestedTime: '20:30',
+        suggestedItems: [{ kind: 'MOVIE', externalId: 603 }],
+      });
     });
   });
 
@@ -542,17 +623,7 @@ describe('CreateEvent', () => {
       await settle();
       TestBed.inject(HttpTestingController)
         .expectOne('/api/catalog?type=WATCH&query=matrix')
-        .flush([
-          {
-            kind: 'MOVIE',
-            externalId: 603,
-            title: 'Matrix',
-            releaseYear: 1999,
-            overview: null,
-            overviewInEnglish: false,
-            imageUrl: null,
-          },
-        ]);
+        .flush([MATRIX]);
       await settle();
       options()[0].click();
       await settle();

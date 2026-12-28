@@ -149,7 +149,10 @@ Events:
 - `POST /api/events` creates an event on the chosen date, with the logged-in user as the creator and the `VOTING` status. The next statuses are `SCHEDULED` and `COMPLETED`.
 - The date is a day without a time zone. The frontend sends the local day of the user (`yyyy-MM-dd`, never from `toISOString()`) and is the one that blocks past days. The backend does not know the time zone of the user, so it only rejects a day that has passed in every time zone (UTC-12). Never compare it with the current day of the server.
 - The time on the create event screen is an optional suggestion of the creator, which goes to the vote. There is no "any time" option. A time always belongs to the day of the event: 00:30 on a Friday event is the night from Thursday to Friday.
-- The suggestions and the time chosen on the create event screen are not saved yet.
+- The backend does not check whether the suggested time has passed: only the frontend blocks it.
+- What the creator suggests is saved with the event, but is not part of it: the items go in `suggested_item` and the time in `suggested_time`, both with who suggested them. Each person can suggest up to 3 items to watch, 3 to play and 1 time. The same item or time appears only once per event.
+- The frontend sends only the kind and the ID of each item. The backend reads the title, the release year and the image from the catalog and never accepts them from the client, because the other participants will see them. An item that is not in the catalog returns 400 and an unavailable catalog returns 503, and nothing is saved.
+- Nothing refreshes the saved titles and images yet, and TMDB requires it within 6 months.
 
 External APIs, used to search for what the group will watch or play:
 

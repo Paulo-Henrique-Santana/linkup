@@ -31,11 +31,11 @@
   </p-card>
 
   @if (type(); as type) {
-    <p-card class="border border-surface">
+    <p-card class="border border-surface" [attr.inert]="creating() ? '' : null">
       <app-item-suggestions [type]="type" [(items)]="suggestedItems" />
     </p-card>
 
-    <div class="grid gap-5 sm:grid-cols-2">
+    <div class="grid gap-5 sm:grid-cols-2" [attr.inert]="creating() ? '' : null">
       <p-card class="border border-surface">
         <div class="flex flex-col gap-4">
           <label for="event-date" class="font-medium">Que dia vai ser?</label>
@@ -92,10 +92,8 @@
       </p-card>
     </div>
 
-    @if (creationFailed()) {
-      <p-message severity="error" icon="pi pi-exclamation-circle">
-        Não foi possível criar o evento. Tente de novo.
-      </p-message>
+    @if (creationError(); as error) {
+      <p-message severity="error" icon="pi pi-exclamation-circle">{{ error }}</p-message>
     }
 
     <button

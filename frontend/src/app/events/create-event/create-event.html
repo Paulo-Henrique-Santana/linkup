@@ -57,24 +57,37 @@
       <p-card class="border border-surface">
         <div class="flex flex-col gap-4">
           <label id="event-time-label" for="event-time" class="font-medium"
-            >Que horas vai ser?</label
+            >Que horas você sugere?</label
           >
           <p-select
+            #timeField
             inputId="event-time"
             ariaLabelledBy="event-time-label"
-            [options]="timeOptions()"
-            optionLabel="label"
-            optionValue="value"
-            [placeholder]="anyTimeLabel"
-            [selectionMessage]="time() ?? anyTimeLabel"
-            [emptySelectionMessage]="anyTimeLabel"
-            [pt]="{ dropdown: { 'aria-hidden': 'true' } }"
+            [options]="availableTimes()"
+            placeholder="Opcional"
+            emptyMessage="Não há mais horários para hoje"
+            [selectionMessage]="time() ?? ''"
+            emptySelectionMessage="Nenhum horário escolhido"
+            [pt]="{
+              clearIcon: {
+                class: 'flex size-9 items-center justify-center',
+                role: 'button',
+                'aria-label': 'Limpar horário',
+              },
+              dropdown: { 'aria-hidden': 'true' },
+            }"
             [(ngModel)]="time"
+            showClear
+            (onClear)="timeField.hide(true)"
             appendTo="body"
             scrollHeight="min(20rem, 50dvh)"
             size="large"
             fluid
-          />
+          >
+            <ng-template #clearicon>
+              <i class="pi pi-times" aria-hidden="true"></i>
+            </ng-template>
+          </p-select>
         </div>
       </p-card>
     </div>

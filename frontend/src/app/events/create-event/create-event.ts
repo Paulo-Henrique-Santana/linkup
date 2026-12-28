@@ -31,11 +31,6 @@ interface EventTypeOption {
   icon: string;
 }
 
-interface TimeOption {
-  value: string | null;
-  label: string;
-}
-
 const CLOCK_REFRESH_MS = 1_000;
 
 const currentMinute = () => {
@@ -47,8 +42,6 @@ const currentMinute = () => {
 const startOfDay = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate());
 
 const isSameTime = (a: Date, b: Date) => a.getTime() === b.getTime();
-
-const ANY_TIME_LABEL = 'Qualquer horário';
 
 const HALF_HOURS = Array.from({ length: 48 }, (_, index) => {
   const hour = String(Math.floor(index / 2)).padStart(2, '0');
@@ -94,7 +87,7 @@ export class CreateEvent {
     computation: (today, previous) => (previous && previous.value > today ? previous.value : today),
   });
 
-  private readonly availableTimes = computed(
+  protected readonly availableTimes = computed(
     () => {
       if (!isSameTime(this.date(), this.today())) {
         return HALF_HOURS;
@@ -104,12 +97,6 @@ export class CreateEvent {
     },
     { equal: (a, b) => a.length === b.length },
   );
-
-  protected readonly anyTimeLabel = ANY_TIME_LABEL;
-  protected readonly timeOptions = computed<TimeOption[]>(() => [
-    { value: null, label: ANY_TIME_LABEL },
-    ...this.availableTimes().map((time) => ({ value: time, label: time })),
-  ]);
 
   protected readonly time = linkedSignal<string[], string | null>({
     source: this.availableTimes,

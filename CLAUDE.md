@@ -148,6 +148,7 @@ Events:
 
 - `POST /api/events` creates an event on the chosen date, with the logged-in user as the creator and the `VOTING` status. The next statuses are `SCHEDULED` and `COMPLETED`.
 - The date is a day without a time zone. The frontend sends the local day of the user (`yyyy-MM-dd`, never from `toISOString()`) and is the one that blocks past days. The backend does not know the time zone of the user, so it only rejects a day that has passed in every time zone (UTC-12). Never compare it with the current day of the server.
+- The time on the create event screen is an optional suggestion of the creator, which goes to the vote. There is no "any time" option. A time always belongs to the day of the event: 00:30 on a Friday event is the night from Thursday to Friday.
 - The suggestions and the time chosen on the create event screen are not saved yet.
 
 External APIs, used to search for what the group will watch or play:

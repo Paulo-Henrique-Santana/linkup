@@ -11,6 +11,8 @@ import com.linkup.catalog.igdb.IgdbGameDetails.LanguageSupport;
 import com.linkup.catalog.igdb.IgdbGameDetails.MultiplayerMode;
 import com.linkup.catalog.igdb.IgdbGameDetails.Video;
 import com.linkup.catalog.igdb.IgdbGameDetails.Website;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
@@ -21,6 +23,8 @@ import java.util.stream.Stream;
 import org.springframework.util.StringUtils;
 
 final class IgdbDetailsMapper {
+
+	private static final String IMAGE_URL = "https://images.igdb.com/igdb/image/upload/t_cover_small_2x/%s.jpg";
 
 	private static final String TRAILER_BASE_URL = "https://www.youtube.com/watch?v=";
 
@@ -52,11 +56,19 @@ final class IgdbDetailsMapper {
 
 	static CatalogGameDetails toDetails(IgdbGameDetails game) {
 		boolean rated = game.totalRating() != null && game.totalRatingCount() != null && game.totalRatingCount() > 0;
-		return new CatalogGameDetails(game.summary(), rated ? game.totalRating() / 10 : null,
-				rated ? game.totalRatingCount() : 0, translate(game.genres(), GENRES),
-				translate(game.themes(), THEMES), translate(game.gameModes(), GAME_MODES),
-				maxOnlinePlayers(game.multiplayerModes()), portugueseSupport(game.languageSupports()),
-				trailerUrl(game.videos()), storeLinks(game.websites()));
+		return new CatalogGameDetails(game.name(), releaseYear(game.firstReleaseDate()), imageUrl(game.cover()),
+				game.summary(), rated ? game.totalRating() / 10 : null, rated ? game.totalRatingCount() : 0,
+				translate(game.genres(), GENRES), translate(game.themes(), THEMES),
+				translate(game.gameModes(), GAME_MODES), maxOnlinePlayers(game.multiplayerModes()),
+				portugueseSupport(game.languageSupports()), trailerUrl(game.videos()), storeLinks(game.websites()));
+	}
+
+	static Integer releaseYear(Instant firstReleaseDate) {
+		return firstReleaseDate == null ? null : firstReleaseDate.atZone(ZoneOffset.UTC).getYear();
+	}
+
+	static String imageUrl(IgdbGame.Cover cover) {
+		return cover == null ? null : IMAGE_URL.formatted(cover.imageId());
 	}
 
 	private static List<String> translate(List<Label> labels, Map<Long, String> translations) {

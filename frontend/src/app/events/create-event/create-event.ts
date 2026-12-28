@@ -1,4 +1,5 @@
 import { DatePipe } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import {
   afterRenderEffect,
   Component,
@@ -32,6 +33,13 @@ interface EventTypeOption {
 }
 
 const CLOCK_REFRESH_MS = 1_000;
+
+const CREATION_ERROR = 'Não foi possível criar o evento. Tente de novo.';
+
+const SUGGESTION_ERRORS: Partial<Record<number, string>> = {
+  400: 'Uma das sugestões não está mais disponível. Remova-a e tente de novo.',
+  503: 'Não foi possível consultar os filmes e jogos. Tente de novo em instantes ou remova as sugestões.',
+};
 
 const currentMinute = () => {
   const now = new Date();
@@ -105,7 +113,7 @@ export class CreateEvent {
   });
 
   protected readonly creating = signal(false);
-  protected readonly creationFailed = signal(false);
+  protected readonly creationError = signal<string | null>(null);
   protected readonly createdDate = signal<Date | null>(null);
 
   private readonly timeSelect = viewChild(Select);
@@ -126,17 +134,20 @@ export class CreateEvent {
       return;
     }
     const date = this.date();
+    const suggestedItems = this.suggestedItems();
     this.creating.set(true);
-    this.creationFailed.set(false);
-    this.events.create(date).subscribe({
+    this.creationError.set(null);
+    this.events.create({ date, suggestedTime: this.time(), suggestedItems }).subscribe({
       next: () => {
         this.creating.set(false);
         this.createdDate.set(date);
         this.reset();
       },
-      error: () => {
+      error: ({ status }: HttpErrorResponse) => {
         this.creating.set(false);
-        this.creationFailed.set(true);
+        this.creationError.set(
+          (suggestedItems.length > 0 && SUGGESTION_ERRORS[status]) || CREATION_ERROR,
+        );
       },
     });
   }

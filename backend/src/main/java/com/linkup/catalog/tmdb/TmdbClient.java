@@ -116,22 +116,32 @@ class TmdbClient implements CatalogSource {
 
 	private static CatalogItem toItem(Result result, Map<String, String> fallbackOverviews) {
 		boolean movie = MOVIE.equals(result.mediaType());
-		LocalDate date = movie ? result.releaseDate() : result.firstAirDate();
 		String fallbackOverview = hasOverview(result) ? null : fallbackOverviews.get(key(result));
 		return new CatalogItem(movie ? CatalogItemKind.MOVIE : CatalogItemKind.SERIES, result.id(),
-				movie ? result.title() : result.name(), date == null ? null : date.getYear(),
+				movie ? result.title() : result.name(),
+				releaseYear(movie ? result.releaseDate() : result.firstAirDate()),
 				hasOverview(result) ? result.overview() : fallbackOverview, fallbackOverview != null,
-				result.posterPath() == null ? null : IMAGE_BASE_URL + result.posterPath());
+				imageUrl(result.posterPath()));
 	}
 
 	private static CatalogDetails toDetails(CatalogItemKind kind, TmdbDetailsResponse response) {
+		boolean movie = kind == CatalogItemKind.MOVIE;
 		Integer ratingCount = positiveOrNull(response.voteCount());
-		return new CatalogWatchDetails(
+		return new CatalogWatchDetails(movie ? response.title() : response.name(),
+				releaseYear(movie ? response.releaseDate() : response.firstAirDate()), imageUrl(response.posterPath()),
 				StringUtils.hasText(response.overview()) ? null : englishOverview(response.translations()),
 				ratingCount == null ? null : response.voteAverage(), ratingCount == null ? 0 : ratingCount,
 				genres(response.genres()), positiveOrNull(response.runtime()),
 				positiveOrNull(response.numberOfSeasons()), positiveOrNull(response.numberOfEpisodes()),
-				kind == CatalogItemKind.SERIES ? seriesStatus(response.status()) : null, trailerUrl(response.videos()));
+				movie ? null : seriesStatus(response.status()), trailerUrl(response.videos()));
+	}
+
+	private static Integer releaseYear(LocalDate date) {
+		return date == null ? null : date.getYear();
+	}
+
+	private static String imageUrl(String posterPath) {
+		return posterPath == null ? null : IMAGE_BASE_URL + posterPath;
 	}
 
 	private static String englishOverview(Translations translations) {

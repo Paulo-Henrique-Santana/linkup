@@ -2,12 +2,14 @@ package com.linkup.catalog.tmdb;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import tools.jackson.databind.PropertyNamingStrategies.SnakeCaseStrategy;
 import tools.jackson.databind.annotation.JsonNaming;
 
 @JsonNaming(SnakeCaseStrategy.class)
-record TmdbDetailsResponse(String overview, Double voteAverage, Integer voteCount, List<Genre> genres, Integer runtime,
+record TmdbDetailsResponse(String title, String name, String posterPath, LocalDate releaseDate, LocalDate firstAirDate,
+		String overview, Double voteAverage, Integer voteCount, List<Genre> genres, Integer runtime,
 		Integer numberOfSeasons, Integer numberOfEpisodes, String status, Videos videos, Translations translations) {
 
 	record Genre(long id, String name) {

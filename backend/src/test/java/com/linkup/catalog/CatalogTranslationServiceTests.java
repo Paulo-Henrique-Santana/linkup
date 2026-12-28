@@ -158,13 +158,15 @@ class CatalogTranslationServiceTests {
 	}
 
 	private static Optional<CatalogDetails> gameWith(String overview) {
-		return Optional.of(new CatalogGameDetails(overview, null, 0, List.of(), List.of(), List.of(), null, List.of(),
+		return Optional.of(new CatalogGameDetails("Lethal Company", 2023, null, overview, null, 0, List.of(), List.of(),
+				List.of(), null, List.of(),
 				null, List.of()));
 	}
 
 	private static Optional<CatalogDetails> movieWith(String overviewToTranslate) {
 		return Optional
-			.of(new CatalogWatchDetails(overviewToTranslate, null, 0, List.of(), null, null, null, null, null));
+			.of(new CatalogWatchDetails("Matrix", 1999, null, overviewToTranslate, null, 0, List.of(), null, null, null,
+					null, null));
 	}
 
 }

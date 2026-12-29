@@ -80,6 +80,41 @@ describe('App', () => {
     expect(compiled.querySelector('app-logged-in-layout header')?.textContent).toContain('Nelly');
   });
 
+  it('should ask for the login before opening an invite', async () => {
+    const fixture = TestBed.createComponent(App);
+    const router = TestBed.inject(Router);
+    const navigation = router.navigateByUrl('/events/3f0c');
+    (await userRequest()).flush(null, { status: 401, statusText: 'Unauthorized' });
+    (await userRequest()).flush(null, { status: 401, statusText: 'Unauthorized' });
+    await navigation;
+    await fixture.whenStable();
+    expect(router.url).toBe('/login?returnUrl=%2Fevents%2F3f0c');
+    TestBed.inject(HttpTestingController).expectNone('/api/events/3f0c/participants');
+  });
+
+  it('should join the event of the invite after the login', async () => {
+    const fixture = TestBed.createComponent(App);
+    const router = TestBed.inject(Router);
+    const navigation = router.navigateByUrl('/login?returnUrl=%2Fevents%2F3f0c');
+    (await userRequest()).flush({ name: 'Nelly', avatarUrl: null });
+    await navigation;
+    expect(router.url).toBe('/events/3f0c');
+
+    const join = await vi.waitFor(() =>
+      TestBed.inject(HttpTestingController).expectOne('/api/events/3f0c/participants'),
+    );
+    join.flush({
+      date: '2026-12-17',
+      createdByCurrentUser: false,
+      participants: [{ name: 'Nelly', avatarUrl: null }],
+      suggestedItems: [],
+      suggestedTimes: [],
+    });
+    await fixture.whenStable();
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('h1')?.textContent).toContain('17 de dezembro de 2026');
+  });
+
   it('should open the login page when the session expires', async () => {
     const fixture = TestBed.createComponent(App);
     const router = TestBed.inject(Router);
@@ -94,7 +129,9 @@ describe('App', () => {
       .expectOne('/api/catalog')
       .flush(null, { status: 401, statusText: 'Unauthorized' });
     (await userRequest()).flush(null, { status: 401, statusText: 'Unauthorized' });
-    await vi.waitFor(() => expect(router.url).toBe('/login?error=session-expired'));
+    await vi.waitFor(() =>
+      expect(router.url).toBe('/login?error=session-expired&returnUrl=%2Fevents%2Fnew'),
+    );
     await fixture.whenStable();
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('p-message')?.textContent).toContain('Sua sessão expirou.');

@@ -13,7 +13,9 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
       error: (error: HttpErrorResponse) => {
         if (error.status === 401 && auth.user()) {
           auth.clear();
-          router.navigate(['/login'], { queryParams: { error: 'session-expired' } });
+          router.navigate(['/login'], {
+            queryParams: { error: 'session-expired', returnUrl: router.url },
+          });
         }
       },
     }),

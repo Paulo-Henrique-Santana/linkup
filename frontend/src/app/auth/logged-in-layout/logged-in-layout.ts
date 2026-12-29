@@ -1,19 +1,19 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterOutlet } from '@angular/router';
 import { MenuItem } from 'primeng/api';
-import { Avatar } from 'primeng/avatar';
 import { ButtonDirective } from 'primeng/button';
 import { Menu } from 'primeng/menu';
 import { Message } from 'primeng/message';
 import { Subscription } from 'rxjs';
 import { Auth } from '../../core/auth/auth';
+import { UserAvatar } from '../../shared/user-avatar/user-avatar';
 
 @Component({
   host: {
     class: 'flex min-h-dvh flex-col',
     '(document:visibilitychange)': 'refreshUser()',
   },
-  imports: [Avatar, ButtonDirective, Menu, Message, RouterLink, RouterOutlet],
+  imports: [ButtonDirective, Menu, Message, RouterLink, RouterOutlet, UserAvatar],
   selector: 'app-logged-in-layout',
   templateUrl: './logged-in-layout.html',
 })

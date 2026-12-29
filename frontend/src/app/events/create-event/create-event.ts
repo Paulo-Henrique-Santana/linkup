@@ -1,11 +1,8 @@
-import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
-  afterRenderEffect,
   Component,
   computed,
   effect,
-  ElementRef,
   inject,
   linkedSignal,
   signal,
@@ -14,6 +11,7 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 import { ButtonDirective } from 'primeng/button';
 import { Card } from 'primeng/card';
 import { DatePicker } from 'primeng/datepicker';
@@ -61,7 +59,6 @@ const HALF_HOURS = Array.from({ length: 48 }, (_, index) => {
     ButtonDirective,
     Card,
     DatePicker,
-    DatePipe,
     FormsModule,
     ItemSuggestions,
     Message,
@@ -73,6 +70,7 @@ const HALF_HOURS = Array.from({ length: 48 }, (_, index) => {
 })
 export class CreateEvent {
   private readonly events = inject(Events);
+  private readonly router = inject(Router);
 
   protected readonly typeOptions: EventTypeOption[] = [
     { value: 'WATCH', label: 'Assistir', icon: EVENT_TYPE_ICONS.WATCH },
@@ -114,15 +112,10 @@ export class CreateEvent {
 
   protected readonly creating = signal(false);
   protected readonly creationError = signal<string | null>(null);
-  protected readonly createdDate = signal<Date | null>(null);
 
   private readonly timeSelect = viewChild(Select);
-  private readonly createdMessage = viewChild<unknown, ElementRef<HTMLElement>>('createdMessage', {
-    read: ElementRef,
-  });
 
   constructor() {
-    afterRenderEffect(() => this.createdMessage()?.nativeElement.focus());
     effect(() => {
       this.availableTimes();
       untracked(this.timeSelect)?.hide();
@@ -133,16 +126,15 @@ export class CreateEvent {
     if (this.creating()) {
       return;
     }
-    const date = this.date();
     const suggestedItems = this.suggestedItems();
     this.creating.set(true);
     this.creationError.set(null);
-    this.events.create({ date, suggestedTime: this.time(), suggestedItems }).subscribe({
-      next: () => {
-        this.creating.set(false);
-        this.createdDate.set(date);
-        this.reset();
-      },
+    const newEvent = { date: this.date(), suggestedTime: this.time(), suggestedItems };
+    this.events.create(newEvent).subscribe({
+      next: ({ inviteCode }) =>
+        this.router
+          .navigate(['/events', inviteCode])
+          .catch(() => location.assign(`/events/${inviteCode}`)),
       error: ({ status }: HttpErrorResponse) => {
         this.creating.set(false);
         this.creationError.set(
@@ -150,12 +142,5 @@ export class CreateEvent {
         );
       },
     });
-  }
-
-  private reset(): void {
-    this.type.set(null);
-    this.suggestedItems.set([]);
-    this.date.set(this.today());
-    this.time.set(null);
   }
 }

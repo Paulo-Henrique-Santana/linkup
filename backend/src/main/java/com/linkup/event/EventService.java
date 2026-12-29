@@ -5,9 +5,11 @@ import com.linkup.catalog.CatalogService;
 import com.linkup.user.AppUser;
 import com.linkup.user.UserService;
 import java.util.Optional;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
@@ -26,6 +28,16 @@ class EventService {
 		return userService.findUser(provider, providerUserId)
 			.map((creator) -> repository.save(toEvent(newEvent, creator)))
 			.map(mapper::toCreatedEvent);
+	}
+
+	@Transactional
+	Optional<EventDetails> join(String provider, String providerUserId, UUID inviteCode) {
+		return userService.findUser(provider, providerUserId).map((user) -> {
+			repository.addParticipant(inviteCode, user.getId());
+			Event event = repository.findByInviteCode(inviteCode)
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+			return mapper.toEventDetails(event, event.getCreator().getId().equals(user.getId()));
+		});
 	}
 
 	private Event toEvent(NewEvent newEvent, AppUser creator) {

@@ -13,18 +13,16 @@ import {
 } from '@angular/core';
 import { CatalogItem, catalogItemKey, eventTypeOf } from '../catalog-item';
 import { CatalogSearch } from '../catalog-search/catalog-search';
-import { EVENT_TYPE_ICONS, EventType } from '../event-type';
+import { EVENT_TYPE_GROUP_LABELS, EVENT_TYPE_ICONS, EventType } from '../event-type';
 import { SuggestedItem } from '../suggested-item/suggested-item';
 
-const TEXTS: Record<EventType, { label: string; groupLabel: string; limitNotice: string }> = {
+const TEXTS: Record<EventType, { label: string; limitNotice: string }> = {
   WATCH: {
     label: 'O que você sugere assistir?',
-    groupLabel: 'Para assistir',
     limitNotice: 'Para sugerir outro, remova um filme ou série da lista.',
   },
   PLAY: {
     label: 'O que você sugere jogar?',
-    groupLabel: 'Para jogar',
     limitNotice: 'Para sugerir outro, remova um jogo da lista.',
   },
 };
@@ -64,7 +62,7 @@ export class ItemSuggestions {
     return types
       .map((type) => ({
         type,
-        label: TEXTS[type].groupLabel,
+        label: EVENT_TYPE_GROUP_LABELS[type],
         icon: EVENT_TYPE_ICONS[type],
         items: this.items().filter((item) => eventTypeOf(item) === type),
       }))

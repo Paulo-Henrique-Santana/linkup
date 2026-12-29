@@ -1,0 +1,7 @@
+@if (shownUrl(); as url) {
+  <p-avatar aria-hidden="true" shape="circle" class="bg-transparent">
+    <img referrerpolicy="no-referrer" alt="" [src]="url" (error)="shownUrl.set(null)" />
+  </p-avatar>
+} @else {
+  <p-avatar aria-hidden="true" shape="circle" icon="pi pi-user" />
+}

@@ -1,9 +1,8 @@
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ButtonDirective } from 'primeng/button';
 import { Message } from 'primeng/message';
-import { map } from 'rxjs';
 
 @Component({
   imports: [ButtonDirective, Message],
@@ -14,12 +13,14 @@ import { map } from 'rxjs';
 export class Login {
   private readonly router = inject(Router);
 
-  protected readonly discordLoginUrl = '/api/oauth2/authorization/discord';
-  protected readonly googleLoginUrl = '/api/oauth2/authorization/google';
+  private readonly queryParams = toSignal(inject(ActivatedRoute).queryParamMap, {
+    requireSync: true,
+  });
 
-  protected readonly errorMessage = toSignal(
-    inject(ActivatedRoute).queryParamMap.pipe(map((params) => describeError(params.get('error')))),
-  );
+  protected readonly discordLoginUrl = computed(() => this.loginUrl('discord'));
+  protected readonly googleLoginUrl = computed(() => this.loginUrl('google'));
+
+  protected readonly errorMessage = computed(() => describeError(this.queryParams().get('error')));
 
   protected recheckSession(event: PageTransitionEvent): void {
     if (event.persisted) {
@@ -28,6 +29,12 @@ export class Login {
         replaceUrl: true,
       });
     }
+  }
+
+  private loginUrl(provider: 'discord' | 'google'): string {
+    const url = `/api/oauth2/authorization/${provider}`;
+    const returnUrl = this.queryParams().get('returnUrl');
+    return returnUrl ? `${url}?returnUrl=${encodeURIComponent(returnUrl)}` : url;
   }
 }
 

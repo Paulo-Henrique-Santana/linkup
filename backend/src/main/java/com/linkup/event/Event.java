@@ -13,10 +13,12 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -30,6 +32,8 @@ class Event {
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Long id;
 
+	private UUID inviteCode;
+
 	private LocalDate date;
 
 	@Enumerated(EnumType.STRING)
@@ -38,16 +42,24 @@ class Event {
 	@ManyToOne(fetch = FetchType.LAZY, optional = false)
 	private AppUser creator;
 
+	@OrderBy("id")
+	@OneToMany(mappedBy = "event", cascade = CascadeType.PERSIST)
+	private List<Participant> participants = new ArrayList<>();
+
+	@OrderBy("id")
 	@OneToMany(mappedBy = "event", cascade = CascadeType.PERSIST)
 	private List<SuggestedItem> suggestedItems = new ArrayList<>();
 
+	@OrderBy("time")
 	@OneToMany(mappedBy = "event", cascade = CascadeType.PERSIST)
 	private List<SuggestedTime> suggestedTimes = new ArrayList<>();
 
 	Event(LocalDate date, AppUser creator) {
+		this.inviteCode = UUID.randomUUID();
 		this.date = date;
 		this.status = EventStatus.VOTING;
 		this.creator = creator;
+		this.participants.add(new Participant(this, creator));
 	}
 
 	void suggestItem(CatalogItemKind kind, long externalId, CatalogDetails details, AppUser suggestedBy) {

@@ -4,7 +4,7 @@ import { CanActivateFn, Router } from '@angular/router';
 import { catchError, map, of } from 'rxjs';
 import { Auth } from './auth';
 
-export const authGuard: CanActivateFn = () => {
+export const authGuard: CanActivateFn = (_route, { url: returnUrl }) => {
   const auth = inject(Auth);
   const router = inject(Router);
 
@@ -16,7 +16,7 @@ export const authGuard: CanActivateFn = () => {
     catchError((error: HttpErrorResponse) =>
       of(
         router.createUrlTree(['/login'], {
-          queryParams: error.status === 401 ? {} : { error: 'unavailable' },
+          queryParams: { error: error.status === 401 ? null : 'unavailable', returnUrl },
         }),
       ),
     ),

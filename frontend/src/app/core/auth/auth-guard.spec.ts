@@ -49,12 +49,12 @@ describe('authGuard', () => {
     expect(router.url).toBe('/other');
   });
 
-  it('should open the login screen without an error when not logged in', async () => {
-    const navigation = router.navigateByUrl('/protected');
+  it('should open the login screen with only the return URL when not logged in', async () => {
+    const navigation = router.navigateByUrl('/protected?tab=votes');
     (await userRequest()).flush(null, { status: 401, statusText: 'Unauthorized' });
     await navigation;
 
-    expect(router.url).toBe('/login');
+    expect(router.url).toBe('/login?returnUrl=%2Fprotected%3Ftab%3Dvotes');
   });
 
   it('should tell that the app is unavailable when the user cannot be loaded', async () => {
@@ -62,6 +62,6 @@ describe('authGuard', () => {
     (await userRequest()).flush(null, { status: 500, statusText: 'Server Error' });
     await navigation;
 
-    expect(router.url).toBe('/login?error=unavailable');
+    expect(router.url).toBe('/login?error=unavailable&returnUrl=%2Fprotected');
   });
 });

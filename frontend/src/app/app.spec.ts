@@ -94,7 +94,9 @@ describe('App', () => {
       .expectOne('/api/catalog')
       .flush(null, { status: 401, statusText: 'Unauthorized' });
     (await userRequest()).flush(null, { status: 401, statusText: 'Unauthorized' });
-    await vi.waitFor(() => expect(router.url).toBe('/login?error=session-expired'));
+    await vi.waitFor(() =>
+      expect(router.url).toBe('/login?error=session-expired&returnUrl=%2Fevents%2Fnew'),
+    );
     await fixture.whenStable();
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('p-message')?.textContent).toContain('Sua sessão expirou.');

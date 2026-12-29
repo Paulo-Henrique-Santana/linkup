@@ -28,6 +28,20 @@ describe('Login', () => {
     ]);
   });
 
+  it.each(['/login?returnUrl=', '/login?error&returnUrl='])(
+    'should send the return URL of %s to the login',
+    async (url) => {
+      const element = await open(`${url}${encodeURIComponent('/events/3f0c?a=b&c=d')}`);
+
+      expect(
+        Array.from(element.querySelectorAll('a')).map((link) => link.getAttribute('href')),
+      ).toEqual([
+        '/api/oauth2/authorization/discord?returnUrl=%2Fevents%2F3f0c%3Fa%3Db%26c%3Dd',
+        '/api/oauth2/authorization/google?returnUrl=%2Fevents%2F3f0c%3Fa%3Db%26c%3Dd',
+      ]);
+    },
+  );
+
   it('should not show an error before a login attempt', async () => {
     const element = await open('/login');
 

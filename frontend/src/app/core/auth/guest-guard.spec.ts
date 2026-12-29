@@ -20,7 +20,7 @@ describe('guestGuard', () => {
         provideHttpClientTesting(),
         provideRouter([
           { path: 'login', component: Page, canActivate: [guestGuard] },
-          { path: 'events/new', component: Page },
+          { path: 'events/:inviteCode', component: Page },
         ]),
       ],
     });
@@ -40,6 +40,14 @@ describe('guestGuard', () => {
 
     expect(router.url).toBe('/events/new');
     expect(TestBed.inject(Auth).user()).toEqual({ name: 'Nelly', avatarUrl: null });
+  });
+
+  it('should open the return URL when logged in', async () => {
+    const navigation = router.navigateByUrl('/login?returnUrl=%2Fevents%2F3f0c%3Ftab%3Dvotes');
+    (await userRequest()).flush({ name: 'Nelly', avatarUrl: null });
+    await navigation;
+
+    expect(router.url).toBe('/events/3f0c?tab=votes');
   });
 
   it('should not ask for the user again when it is already loaded', async () => {

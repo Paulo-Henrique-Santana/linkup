@@ -31,7 +31,10 @@ describe('authInterceptor', () => {
       providers: [
         provideHttpClient(withInterceptors([authInterceptor])),
         provideHttpClientTesting(),
-        provideRouter([{ path: 'login', component: Page }]),
+        provideRouter([
+          { path: 'login', component: Page },
+          { path: 'events/:inviteCode', component: Page },
+        ]),
       ],
     });
     http = TestBed.inject(HttpTestingController);
@@ -39,14 +42,15 @@ describe('authInterceptor', () => {
     navigate = vi.spyOn(TestBed.inject(Router), 'navigate');
   });
 
-  it('should open the login screen once when the session expires', () => {
+  it('should open the login screen once when the session expires', async () => {
+    await TestBed.inject(Router).navigateByUrl('/events/3f0c');
     logIn();
     requestFailingWith(401);
     requestFailingWith(401);
 
     expect(auth.user()).toBeNull();
     expect(navigate).toHaveBeenCalledExactlyOnceWith(['/login'], {
-      queryParams: { error: 'session-expired' },
+      queryParams: { error: 'session-expired', returnUrl: '/events/3f0c' },
     });
   });
 

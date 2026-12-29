@@ -19,6 +19,11 @@
       "key": "csrfToken",
       "value": "postman",
       "type": "string"
+    },
+    {
+      "key": "inviteCode",
+      "value": "",
+      "type": "string"
     }
   ],
   "auth": {
@@ -125,7 +130,33 @@
               "host": ["{{baseUrl}}"],
               "path": ["events"]
             },
-            "description": "Creates an event open for voting, with the logged-in user as the creator, and saves the time and the items they suggest, which are optional. Returns 400 without a date, with a day that has passed in every time zone (UTC-12), with more than 3 items to watch or 3 to play, with repeated items or with an item that is not in the catalog. Returns 503 when the catalog is unavailable. The items require TMDB_ACCESS_TOKEN (to watch) or IGDB_CLIENT_ID and IGDB_CLIENT_SECRET (to play) in backend/.env. The X-XSRF-TOKEN header must have the same value as the XSRF-TOKEN cookie."
+            "description": "Creates an event open for voting, with the logged-in user as the creator and first participant, and saves the time and the items they suggest, which are optional. Returns the invite code, which is saved in the `inviteCode` variable of this collection. Returns 400 without a date, with a day that has passed in every time zone (UTC-12), with more than 3 items to watch or 3 to play, with repeated items or with an item that is not in the catalog. Returns 503 when the catalog is unavailable. The items require TMDB_ACCESS_TOKEN (to watch) or IGDB_CLIENT_ID and IGDB_CLIENT_SECRET (to play) in backend/.env. The X-XSRF-TOKEN header must have the same value as the XSRF-TOKEN cookie."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  pm.collectionVariables.set('inviteCode', pm.response.json().inviteCode);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Join event",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "X-XSRF-TOKEN", "value": "{{csrfToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/events/{{inviteCode}}/participants",
+              "host": ["{{baseUrl}}"],
+              "path": ["events", "{{inviteCode}}", "participants"]
+            },
+            "description": "Adds the logged-in user to the participants of the event with the invite code, only once, and returns the event with its participants and suggestions. Returns 404 for an unknown code and 400 for a malformed one. The X-XSRF-TOKEN header must have the same value as the XSRF-TOKEN cookie."
           }
         }
       ]

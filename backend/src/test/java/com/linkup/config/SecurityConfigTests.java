@@ -10,6 +10,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
@@ -83,6 +85,51 @@ class SecurityConfigTests {
 
 		assertThat(finishLogin(Map.of("code", "code"))).hasStatus3xxRedirection()
 			.hasRedirectedUrl("https://linkup.test/events/new");
+	}
+
+	@Test
+	void returnsToTheRequestedScreenAfterTheLogin() {
+		givenAUser();
+
+		assertThat(finishLogin(Map.of("code", "code"), "/events/3f0c?tab=a%20b")).hasStatus3xxRedirection()
+			.hasRedirectedUrl("https://linkup.test/events/3f0c?tab=a%20b");
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "", "https://evil.test", "evil.test", ".evil.test", "@evil.test", ":80/events",
+			"/events\r\nSet-Cookie: a=b", "/events new" })
+	void ignoresAReturnUrlThatIsNotAPath(String returnUrl) {
+		givenAUser();
+
+		assertThat(finishLogin(Map.of("code", "code"), returnUrl)).hasStatus3xxRedirection()
+			.hasRedirectedUrl("https://linkup.test/events/new");
+	}
+
+	@Test
+	void forgetsTheReturnUrlWhenAnotherLoginStarts() {
+		givenAUser();
+		startLogin("google", "/events/3f0c");
+
+		assertThat(finishLogin(Map.of("code", "code"))).hasStatus3xxRedirection()
+			.hasRedirectedUrl("https://linkup.test/events/new");
+	}
+
+	@Test
+	void keepsTheReturnUrlWhenAnAbandonedLoginFails() {
+		givenAUser();
+		String abandonedState = state(startLogin("discord", "/events/3f0c"));
+		String currentState = state(startLogin("discord", "/events/3f0c"));
+
+		assertThat(callBack(abandonedState, Map.of("code", "code"))).hasStatus3xxRedirection()
+			.hasRedirectedUrl("https://linkup.test/login?error&returnUrl=%2Fevents%2F3f0c");
+		assertThat(callBack(currentState, Map.of("code", "code"))).hasStatus3xxRedirection()
+			.hasRedirectedUrl("https://linkup.test/events/3f0c");
+	}
+
+	@Test
+	void keepsTheReturnUrlWhenTheLoginIsCancelled() {
+		assertThat(finishLogin(Map.of("error", "access_denied"), "/events/3f0c?a=b&c=d")).hasStatus3xxRedirection()
+			.hasRedirectedUrl("https://linkup.test/login?error&returnUrl=%2Fevents%2F3f0c%3Fa%3Db%26c%3Dd");
 	}
 
 	@Test
@@ -170,22 +217,41 @@ class SecurityConfigTests {
 	}
 
 	private URI startLogin(String provider) {
-		MvcTestResult result = mvc.get()
+		return startLogin(provider, null);
+	}
+
+	private URI startLogin(String provider, String returnUrl) {
+		var request = mvc.get()
 			.uri("/api/oauth2/authorization/" + provider)
 			.contextPath("/api")
-			.session(session)
-			.exchange();
+			.session(session);
+		if (returnUrl != null) {
+			request.param("returnUrl", returnUrl);
+		}
+		MvcTestResult result = request.exchange();
 		assertThat(result).hasStatus3xxRedirection();
 		return URI.create(result.getResponse().getRedirectedUrl());
 	}
 
 	private MvcTestResult finishLogin(Map<String, String> parameters) {
-		String state = UriComponentsBuilder.fromUri(startLogin("discord")).build().getQueryParams().getFirst("state");
+		return finishLogin(parameters, null);
+	}
+
+	private MvcTestResult finishLogin(Map<String, String> parameters, String returnUrl) {
+		return callBack(state(startLogin("discord", returnUrl)), parameters);
+	}
+
+	private static String state(URI authorizationUri) {
+		String state = UriComponentsBuilder.fromUri(authorizationUri).build().getQueryParams().getFirst("state");
+		return UriUtils.decode(state, StandardCharsets.UTF_8);
+	}
+
+	private MvcTestResult callBack(String state, Map<String, String> parameters) {
 		var request = mvc.get()
 			.uri(CALLBACK)
 			.contextPath("/api")
 			.session(session)
-			.param("state", UriUtils.decode(state, StandardCharsets.UTF_8));
+			.param("state", state);
 		parameters.forEach(request::param);
 		return request.exchange();
 	}

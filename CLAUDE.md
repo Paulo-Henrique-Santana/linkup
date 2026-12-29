@@ -148,6 +148,10 @@ Login uses OAuth2 with [Discord](https://discord.com/developers/applications) (`
 Events:
 
 - `POST /api/events` creates an event on the chosen date, with the logged-in user as the creator and the `VOTING` status. The next statuses are `SCHEDULED` and `COMPLETED`.
+- Each event has a random `invite_code` (UUID), and its link is `/events/{inviteCode}` on the frontend. Knowing the link is what gives access to the event, so never replace the code with the ID, which is sequential.
+- Whoever opens the link becomes a participant, without a confirmation: the event screen calls `POST /api/events/{inviteCode}/participants`, which adds the logged-in user only once and returns the event. The creator is a participant from the start. An unknown code returns 404 and a malformed one returns 400, and the screen shows both as an event that was not found.
+- After creating the event, the creator goes to the event screen, which shows the link to copy only to them.
+- The event screen shows the suggested times as they were saved, without a time zone.
 - The date is a day without a time zone. The frontend sends the local day of the user (`yyyy-MM-dd`, never from `toISOString()`) and is the one that blocks past days. The backend does not know the time zone of the user, so it only rejects a day that has passed in every time zone (UTC-12). Never compare it with the current day of the server.
 - The time on the create event screen is an optional suggestion of the creator, which goes to the vote. There is no "any time" option. A time always belongs to the day of the event: 00:30 on a Friday event is the night from Thursday to Friday.
 - The backend does not check whether the suggested time has passed: only the frontend blocks it.

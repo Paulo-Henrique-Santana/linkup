@@ -18,14 +18,20 @@ const KIND_LABELS: Record<CatalogItemKind, string> = {
   GAME: 'Jogo',
 };
 
-export function catalogItemKey({ kind, externalId }: CatalogItem): string {
+export function catalogItemKey({
+  kind,
+  externalId,
+}: Pick<CatalogItem, 'kind' | 'externalId'>): string {
   return `${kind}-${externalId}`;
 }
 
-export function describeCatalogItem({ kind, releaseYear }: CatalogItem): string {
+export function describeCatalogItem({
+  kind,
+  releaseYear,
+}: Pick<CatalogItem, 'kind' | 'releaseYear'>): string {
   return releaseYear ? `${KIND_LABELS[kind]} · ${releaseYear}` : KIND_LABELS[kind];
 }
 
-export function eventTypeOf({ kind }: CatalogItem): EventType {
+export function eventTypeOf({ kind }: Pick<CatalogItem, 'kind'>): EventType {
   return kind === 'GAME' ? 'PLAY' : 'WATCH';
 }

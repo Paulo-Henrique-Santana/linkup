@@ -1,5 +1,6 @@
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
 import { PrimeNG } from 'primeng/config';
 import { linkupTranslation } from '../../translation';
 import { CatalogItem } from '../catalog-item';
@@ -500,28 +501,33 @@ describe('CreateEvent', () => {
       }
     });
 
-    it('should tell that the event was created and start over', async () => {
-      document.body.append(element());
+    it('should open the event only once after creating it', async () => {
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
       await chooseType('Assistir');
-      await chooseDay('Quinta-feira, Dezembro 17, 2026');
-      fixture.componentInstance['time'].set('20:30');
-      fixture.componentInstance['suggestedItems'].set([MATRIX]);
-      await settle();
-      http.expectOne('/api/catalog/MOVIE/603').flush(null, { status: 503, statusText: 'Error' });
       await create();
-      creation().flush({ id: 7, date: '2026-12-17', status: 'VOTING' });
-      await settle();
+      expect(navigate).not.toHaveBeenCalled();
 
-      expect(message()?.textContent?.trim()).toBe('Evento criado para 17/12/2026.');
-      expect(document.activeElement).toBe(message());
-      expect(pressedOptions()).toEqual([]);
-      expect(button()).toBeUndefined();
+      creation().flush({ id: 7, inviteCode: '3f0c', date: '2026-12-15', status: 'VOTING' });
+      await create();
+      expect(navigate).toHaveBeenCalledExactlyOnceWith(['/events', '3f0c']);
+    });
 
-      await chooseType('Assistir');
-      expect(message()).toBeNull();
-      expect(fixture.componentInstance['date']()).toEqual(new Date(2026, 11, 15));
-      expect(fixture.componentInstance['time']()).toBeNull();
-      expect(fixture.componentInstance['suggestedItems']()).toEqual([]);
+    it('should load the whole page when the event screen cannot be opened', async () => {
+      const assign = vi.fn();
+      vi.stubGlobal('location', { assign });
+      try {
+        vi.spyOn(TestBed.inject(Router), 'navigate').mockRejectedValue(
+          new Error('chunk not found'),
+        );
+        await chooseType('Assistir');
+        await create();
+        creation().flush({ id: 7, inviteCode: '3f0c', date: '2026-12-15', status: 'VOTING' });
+        await settle();
+
+        expect(assign).toHaveBeenCalledExactlyOnceWith('/events/3f0c');
+      } finally {
+        vi.unstubAllGlobals();
+      }
     });
 
     it('should not create the event twice while the creation is in progress', async () => {

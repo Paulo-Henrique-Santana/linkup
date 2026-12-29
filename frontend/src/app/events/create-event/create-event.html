@@ -108,9 +108,5 @@
       <i class="pi" [class]="creating() ? 'pi-spin pi-spinner' : 'pi-check'" aria-hidden="true"></i>
       Criar evento
     </button>
-  } @else if (createdDate(); as date) {
-    <p-message #createdMessage tabindex="-1" severity="success" icon="pi pi-check-circle">
-      Evento criado para {{ date | date: 'dd/MM/yyyy' }}.
-    </p-message>
   }
 </main>

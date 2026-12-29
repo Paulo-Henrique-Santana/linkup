@@ -1,0 +1,133 @@
+<main class="mx-auto flex w-full max-w-xl flex-col gap-5 px-4 py-8">
+  @if (event.hasValue()) {
+    @let details = event.value();
+    <div class="flex items-center gap-3">
+      <span
+        aria-hidden="true"
+        class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/15 text-primary"
+      >
+        <i class="pi pi-calendar text-2xl"></i>
+      </span>
+      <h1
+        #heading
+        tabindex="-1"
+        class="text-2xl font-semibold text-balance outline-none first-letter:uppercase"
+      >
+        {{ date() }}
+      </h1>
+    </div>
+
+    @if (details.createdByCurrentUser) {
+      <p-card class="border border-surface">
+        <app-invite-link [inviteCode]="inviteCode()" />
+      </p-card>
+    }
+
+    <p-card class="border border-surface">
+      <div class="flex flex-col gap-6">
+        @for (group of itemGroups(); track group.type) {
+          <section class="flex flex-col gap-4">
+            <h2 id="items-{{ group.type }}" class="flex items-baseline gap-2 font-medium">
+              <i [class]="group.icon" aria-hidden="true"></i>
+              {{ group.label }}
+            </h2>
+            <ul attr.aria-labelledby="items-{{ group.type }}" class="flex flex-col gap-4">
+              @for (item of group.items; track keyOf(item)) {
+                <li class="flex items-start gap-3">
+                  <app-item-poster class="w-14" [imageUrl]="item.imageUrl" />
+                  <div class="min-w-0 flex-1 wrap-break-word">
+                    <p class="font-medium">{{ item.title }}</p>
+                    <p class="text-sm text-muted-color">{{ describe(item) }}</p>
+                    <p class="text-sm text-muted-color">Sugerido por {{ item.suggestedBy }}</p>
+                  </div>
+                </li>
+              }
+            </ul>
+          </section>
+        } @empty {
+          <section class="flex flex-col gap-4">
+            <h2 class="font-medium">Para assistir ou jogar</h2>
+            <p class="text-sm text-muted-color">Nenhuma sugestão ainda.</p>
+          </section>
+        }
+      </div>
+    </p-card>
+
+    <p-card class="border border-surface">
+      <section class="flex flex-col gap-4">
+        <h2 id="times" class="flex items-baseline gap-2 font-medium">
+          <i class="pi pi-clock" aria-hidden="true"></i>
+          Horários
+        </h2>
+        @if (details.suggestedTimes.length) {
+          <ul aria-labelledby="times" class="flex flex-col gap-3">
+            @for (suggestion of details.suggestedTimes; track suggestion.time) {
+              <li class="flex items-baseline gap-3">
+                <span class="font-medium">{{ suggestion.time }}</span>
+                <span class="min-w-0 text-sm wrap-break-word text-muted-color">
+                  Sugerido por {{ suggestion.suggestedBy }}
+                </span>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="text-sm text-muted-color">Nenhum horário sugerido ainda.</p>
+        }
+      </section>
+    </p-card>
+
+    <p-card class="border border-surface">
+      <section class="flex flex-col gap-4">
+        <div class="flex items-baseline justify-between gap-4">
+          <h2 id="participants" class="flex items-baseline gap-2 font-medium">
+            <i class="pi pi-users" aria-hidden="true"></i>
+            Participantes
+          </h2>
+          <span class="text-sm text-muted-color">{{ details.participants.length }}</span>
+        </div>
+        <ul aria-labelledby="participants" class="flex flex-wrap gap-x-5 gap-y-3">
+          @for (participant of details.participants; track $index) {
+            <li class="flex max-w-full items-center gap-2">
+              <app-user-avatar [avatarUrl]="participant.avatarUrl" />
+              <span class="min-w-0 wrap-break-word">{{ participant.name }}</span>
+            </li>
+          }
+        </ul>
+      </section>
+    </p-card>
+  } @else if (event.error()) {
+    @if (notFound()) {
+      <p-message severity="error" icon="pi pi-exclamation-circle">
+        Evento não encontrado. Confira o link com quem convidou você.
+      </p-message>
+    } @else {
+      <p-message severity="error" icon="pi pi-exclamation-circle">
+        Não foi possível abrir o evento. Tente de novo.
+      </p-message>
+      <button
+        pButton
+        type="button"
+        class="self-start"
+        severity="secondary"
+        [loading]="event.isLoading()"
+        [attr.aria-disabled]="event.isLoading()"
+        (click)="event.reload()"
+      >
+        <i
+          class="pi"
+          [class]="event.isLoading() ? 'pi-spin pi-spinner' : 'pi-refresh'"
+          aria-hidden="true"
+        ></i>
+        Tentar de novo
+      </button>
+    }
+  } @else {
+    <span role="status" class="sr-only">Abrindo o evento...</span>
+    <div aria-hidden="true" class="flex flex-col gap-5">
+      <p-skeleton height="2.5rem" />
+      <p-skeleton height="12rem" />
+      <p-skeleton height="6rem" />
+      <p-skeleton height="6rem" />
+    </div>
+  }
+</main>

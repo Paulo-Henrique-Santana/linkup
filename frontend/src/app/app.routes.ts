@@ -23,6 +23,12 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./events/create-event/create-event').then((module) => module.CreateEvent),
       },
+      {
+        path: 'events/:inviteCode',
+        title: 'Evento | Linkup',
+        loadComponent: () =>
+          import('./events/view-event/view-event').then((module) => module.ViewEvent),
+      },
     ],
   },
 ];

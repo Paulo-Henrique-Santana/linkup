@@ -1,0 +1,24 @@
+<div class="flex flex-col gap-4">
+  <label for="invite-link" class="font-medium">Mande este link para seus amigos</label>
+  <p-inputgroup>
+    <input
+      #field
+      pInputText
+      id="invite-link"
+      class="min-w-0 text-ellipsis"
+      readonly
+      [value]="link()"
+      (focus)="field.select()"
+    />
+    <button pButton type="button" class="w-28 shrink-0" (click)="copy()">
+      <i class="pi" [class]="copied() ? 'pi-check' : 'pi-copy'" aria-hidden="true"></i>
+      {{ copied() ? 'Copiado' : 'Copiar' }}
+    </button>
+  </p-inputgroup>
+  <span role="status" class="sr-only">{{ copied() ? 'Link copiado' : '' }}</span>
+  @if (copyFailed()) {
+    <p-message severity="error" icon="pi pi-exclamation-circle">
+      Não foi possível copiar. O link está selecionado: copie manualmente.
+    </p-message>
+  }
+</div>
